@@ -38,9 +38,11 @@ IMPLEMENT_NETWORKCLASS_ALIASED(FFWeaponLaserDot, DT_FFWeaponLaserDot)
 
 BEGIN_NETWORK_TABLE(CFFWeaponLaserDot, DT_FFWeaponLaserDot) 
 #ifdef CLIENT_DLL
-	RecvPropFloat(RECVINFO(m_flStartTime)) 
+	RecvPropFloat(RECVINFO(m_flStartTime)),
+	RecvPropVector(RECVINFO(m_vecBeamStart)),
 #else
-	SendPropFloat(SENDINFO(m_flStartTime)) 
+	SendPropFloat(SENDINFO(m_flStartTime)),
+	SendPropVector(SENDINFO(m_vecBeamStart), -1, SPROP_COORD),
 #endif
 END_NETWORK_TABLE() 
 
@@ -106,6 +108,7 @@ void CFFWeaponLaserDot::SetLaserPosition(const Vector &origin)
 
 	Vector vecAbsStart = GetAbsOrigin();
 	Vector vecAbsEnd = pOwner->Weapon_ShootPosition();
+	m_vecBeamStart = vecAbsEnd;
 
 	Vector vecBeamMin, vecBeamMax;
 	VectorMin(vecAbsStart, vecAbsEnd, vecBeamMin);
@@ -132,16 +135,17 @@ void CFFWeaponLaserDot::SetLaserPosition(const Vector &origin)
 	void CFFWeaponLaserDot::GetRenderBounds(Vector& mins, Vector& maxs)
 	{
 		// Hey, this is throwing a C_FFPlayer::ToFFPlayer( NULL ) assert... 
-		CFFPlayer *pOwner = ToFFPlayer(GetOwnerEntity());
+		/* CFFPlayer *pOwner = ToFFPlayer(GetOwnerEntity());
 
 		if (!pOwner)
 		{
 			BaseClass::GetRenderBounds(mins, maxs);
 			return;
-		}
+		} */
 
 		Vector vecAbsStart = GetAbsOrigin();
-		Vector vecAbsEnd = pOwner->Weapon_ShootPosition();
+		// Vector vecAbsEnd = pOwner->Weapon_ShootPosition();
+		Vector vecAbsEnd = m_vecBeamStart;
 
 		for (int i = 0; i < 3; ++i)
 		{
@@ -160,6 +164,8 @@ void CFFWeaponLaserDot::SetLaserPosition(const Vector &origin)
 		Vector vecAbsOrigin = GetAbsOrigin();
 		mins -= vecAbsOrigin;
 		maxs -= vecAbsOrigin;
+		mins -= Vector(32, 32, 32);
+		maxs += Vector(32, 32, 32);
 	}
 
 	//-----------------------------------------------------------------------------
@@ -243,6 +249,14 @@ void CFFWeaponLaserDot::SetLaserPosition(const Vector &origin)
 
 					FX_DrawLine(tr.startpos, tr.endpos, flVisibility, m_pMaterial, colour);
 				} */
+
+				Vector vecBeamStart = tr.startpos;
+				Vector vecMuzzle;
+				QAngle angMuzzle;
+				C_BaseCombatWeapon *pWeapon = pOwner->GetActiveWeapon();
+				if (pWeapon && pWeapon->GetAttachment(1, vecMuzzle, angMuzzle))
+				vecBeamStart = vecMuzzle;
+				
 				float flWidth = max(1.0f, CalcDistanceToLineSegment (CurrentViewOrigin(), tr.startpos, tr.endpos) * 0.002f);
 				color32 colour = {255, 0, 0, alpha};
 
@@ -253,6 +267,11 @@ void CFFWeaponLaserDot::SetLaserPosition(const Vector &origin)
 		{
 			// Just use our position if we can't predict it otherwise
 			endPos = GetAbsOrigin();
+
+			float flWidth = max(1.0f, CalcDistanceToLineSegment(CurrentViewOrigin(), m_vecBeamStart, endPos) * 0.002f);
+			color32 colour = {255, 0, 0, alpha};
+
+			FX_DrawLine(m_vecBeamStart, endPos, flWidth, m_pMaterial, colour);
 		}
 
 		// Randomly flutter
@@ -727,7 +746,7 @@ void CFFWeaponSniperRifle::UpdateLaserPosition()
 		pPlayer->EyeVectors(&vForward);
 
 		trace_t tr;
-		UTIL_TraceLine(pPlayer->Weapon_ShootPosition(), pPlayer->Weapon_ShootPosition() + (vForward * 1600.0f), MASK_SOLID|CONTENTS_DEBRIS|CONTENTS_HITBOX, this, COLLISION_GROUP_NONE, &tr);
+		UTIL_TraceLine(pPlayer->Weapon_ShootPosition(), pPlayer->Weapon_ShootPosition() + (vForward * 8192.0f), MASK_SOLID|CONTENTS_DEBRIS|CONTENTS_HITBOX, this, COLLISION_GROUP_NONE, &tr);
 
 		// Put dot on the wall that we hit, but pull back a little
 		m_hLaserDot->SetLaserPosition(tr.endpos - vForward);
