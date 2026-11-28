@@ -84,6 +84,7 @@ public:
 #endif
 
 	CNetworkVar(float, m_flStartTime);
+	CNetworkVector(m_vecBeamStart);
 
 protected:
 	bool				m_bIsOn;
