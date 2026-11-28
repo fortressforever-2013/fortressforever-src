@@ -82,7 +82,7 @@ void CFFWeaponSuperShotgun::Fire()
 	FireBulletsInfo_t info(pWeaponInfo.m_iBullets, pPlayer->Weapon_ShootPosition(), vecForward, Vector(pWeaponInfo.m_flBulletSpread, pWeaponInfo.m_flBulletSpread, pWeaponInfo.m_flBulletSpread), MAX_TRACE_LENGTH, m_iPrimaryAmmoType);
 	info.m_pAttacker = pPlayer;
 	info.m_flDamage = pWeaponInfo.m_flDamage;
-	info.m_iTracerFreq = 0;
+	info.m_iTracerFreq = 1;
 
 	info.m_flDamageForceScale = 16.0f;
 
