@@ -87,7 +87,7 @@ private:
 #endif
 
 	virtual FFWeaponID GetWeaponID() const		{ return FF_WEAPON_ASSAULTCANNON; }
-	const char *GetTracerType() { return "AR2Tracer"; }
+	// const char *GetTracerType() { return "AR2Tracer"; } // looks bad and too alien for a minigun
 
 private:
 
