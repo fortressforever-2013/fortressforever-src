@@ -292,6 +292,13 @@ void CFFPlayer::FireBullet(
 	//NDebugOverlay::SweptBox(vecSrc, vecEnd, -vecHull, vecHull, tmpAngle, 255, 0, 0, 255, 10.0f);
 #endif
 
+	if (bDoEffects)
+	{
+		Vector vecTracerSrc;
+		ComputeTracerStartPosition (vecSrc, &vecTracerSrc);
+		MakeTracer (vecTracerSrc, tr, TRACER_LINE);
+	}
+	
 	if (tr.fraction == 1.0f)
 		return; // we didn't hit anything, stop tracing shoot
 
