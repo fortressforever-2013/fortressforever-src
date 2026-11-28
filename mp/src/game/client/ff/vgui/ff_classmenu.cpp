@@ -16,7 +16,7 @@
 
 #include <cdll_client_int.h>
 
-#include "classmenu.h"
+#include "ff_classmenu.h"
 
 #include <vgui/IScheme.h>
 #include <vgui/ILocalize.h>
@@ -39,10 +39,8 @@ extern IGameUIFuncs *gameuifuncs; // for key binding details
 #include <stdlib.h> // MAX_PATH define
 
 #include <networkstringtabledefs.h>
-#include <cdll_client_int.h>
 #include <convar.h>
 #include "ienginevgui.h"
-#include "IGameUIFuncs.h"
 #include "c_ff_playerresource.h"
 
 #include <vgui_controls/RichText.h>
@@ -60,20 +58,13 @@ extern IGameUIFuncs *gameuifuncs; // for key binding details
 
 using namespace vgui;
 extern IFileSystem** pFilesystem;
-extern INetworkStringTable* g_pStringTableInfoPanel;
-extern IGameUIFuncs* gameuifuncs;
 
-#ifdef TF_CLIENT_DLL
-#define HUD_CLASSAUTOKILL_FLAGS		( FCVAR_CLIENTDLL | FCVAR_ARCHIVE | FCVAR_USERINFO )
-#else
-#define HUD_CLASSAUTOKILL_FLAGS		( FCVAR_CLIENTDLL | FCVAR_ARCHIVE )
-#endif // !TF_CLIENT_DLL
-
-// Button names
-const char* szClassButtons[] = { "scoutbutton", "sniperbutton", "soldierbutton",
-								 "demomanbutton", "medicbutton", "hwguybutton",
-								 "pyrobutton", "spybutton", "engineerbutton",
-								 "civilianbutton" };
+// Class commands in the same order as the selection buttons.
+static const char *szClassNames[] = {
+	"scout", "sniper", "soldier", "demoman",
+	"medic", "hwguy", "pyro", "spy", "engineer",
+	"civilian"
+};
 
 //=============================================================================
 // A team button has the following components:
@@ -83,36 +74,36 @@ const char* szClassButtons[] = { "scoutbutton", "sniperbutton", "soldierbutton",
 class LoadoutLabel : public Label
 {
 public:
-	DECLARE_CLASS_SIMPLE(LoadoutLabel, Label);
+	DECLARE_CLASS_SIMPLE( LoadoutLabel, Label );
 
-	LoadoutLabel(Panel *parent, const char *panelName, const char *text) : BaseClass(parent, panelName, text)
+	LoadoutLabel( Panel *parent, const char *panelName, const char *text ) : BaseClass( parent, panelName, text )
 	{
 		RemoveAllIcons();
 	}
 
-	void ApplySchemeSettings(IScheme *pScheme)
+	void ApplySchemeSettings( IScheme *pScheme )
 	{
-		BaseClass::ApplySchemeSettings(pScheme);
+		BaseClass::ApplySchemeSettings( pScheme );
 
 		//SetTextInset(10, 7);
-		SetContentAlignment(a_south);
+		SetContentAlignment( a_south );
 	}
 
-	void AddIcon(CHudTexture *pIcon)
+	void AddIcon( CHudTexture *pIcon )
 	{
 		if (!pIcon)
 			return;
-		
+
 		m_Icons.AddToTail(pIcon);
 		m_IconFonts.AddToTail(pIcon->hFont);
 	}
 
-	void AddIcon(CHudTexture *pIcon, vgui::HFont hFont )
+	void AddIcon( CHudTexture *pIcon, vgui::HFont hFont )
 	{
-		m_Icons.AddToTail(pIcon);
-		m_IconFonts.AddToTail(hFont);
+		m_Icons.AddToTail( pIcon );
+		m_IconFonts.AddToTail( hFont );
 	}
-	
+
 	void RemoveAllIcons()
 	{
 		m_Icons.RemoveAll();
@@ -123,23 +114,23 @@ public:
 	{
 		int gap = 3;
 		int totalWidth = 0;
-		for(int i=0; i<m_Icons.Count(); i++)
+		for( int i = 0; i < m_Icons.Count(); i++ )
 		{
-			CHudTexture *pIcon = m_Icons.Element(i);
+			CHudTexture *pIcon = m_Icons.Element( i );
 
-			if (!pIcon)
+			if ( !pIcon )
 				continue;
 
 			vgui::HFont hFont = pIcon->hFont;
 
-			if (m_IconFonts.IsValidIndex(i))
-				hFont = m_IconFonts.Element(i);
+			if ( m_IconFonts.IsValidIndex( i ) )
+				hFont = m_IconFonts.Element( i );
 
 			int width;
-			if (hFont != pIcon->hFont)
+			if ( hFont != pIcon->hFont )
 			{
 				char character = pIcon->cCharacterInFont;
-				width = surface()->GetCharacterWidth(hFont, character);
+				width = surface()->GetCharacterWidth( hFont, character );
 			}
 			else
 			{
@@ -148,40 +139,40 @@ public:
 
 			totalWidth += width;
 
-			if (i>0)
+			if ( i > 0 )
 				totalWidth += gap;
 		}
-		int xpos = (GetWide()/2.0f) - totalWidth/2;
-		for(int i=0; i<m_Icons.Count(); i++)
+		int xpos = ( GetWide() / 2.0f ) - totalWidth / 2;
+		for( int i = 0; i < m_Icons.Count(); i++ )
 		{
-			CHudTexture *pIcon = m_Icons.Element(i);
+			CHudTexture *pIcon = m_Icons.Element( i );
 
-			if (!pIcon)
+			if ( !pIcon )
 				continue;
 
 			vgui::HFont hFont = pIcon->hFont;
 
-			if (m_IconFonts.IsValidIndex(i))
-				hFont = m_IconFonts.Element(i);
+			if ( m_IconFonts.IsValidIndex( i ) )
+				hFont = m_IconFonts.Element( i );
 
 			int width;
-			if (hFont != pIcon->hFont)
+			if ( hFont != pIcon->hFont )
 			{
 				char character = pIcon->cCharacterInFont;
 
-				wchar_t unicode[2];
-				V_snwprintf(unicode, ARRAYSIZE(unicode), L"%c", character);
+				wchar_t unicode[ 2 ];
+				V_snwprintf( unicode, ARRAYSIZE( unicode ), L"%c", character );
 
-				surface()->DrawSetTextColor(Color(255, 255, 255, 255));
-				surface()->DrawSetTextFont(hFont);
-				surface()->DrawSetTextPos(xpos, 0);
-				surface()->DrawUnicodeChar(unicode[0]);
+				surface()->DrawSetTextColor( Color( 255, 255, 255, 255 ) );
+				surface()->DrawSetTextFont( hFont );
+				surface()->DrawSetTextPos( xpos, 0 );
+				surface()->DrawUnicodeChar( unicode[ 0 ] );
 
-				width = surface()->GetCharacterWidth(hFont, character);
+				width = surface()->GetCharacterWidth( hFont, character );
 			}
 			else
 			{
-				pIcon->DrawSelf(xpos, 0, Color(255,255,255,255));
+				pIcon->DrawSelf( xpos, 0, Color( 255, 255, 255, 255 ) );
 				width = pIcon->Width();
 			}
 
@@ -205,9 +196,9 @@ private:
 class ClassPropertiesLabel : public Label
 {
 public:
-	DECLARE_CLASS_SIMPLE(ClassPropertiesLabel, Label);
+	DECLARE_CLASS_SIMPLE( ClassPropertiesLabel, Label );
 
-	ClassPropertiesLabel(Panel *parent, const char *panelName, const char *text) : BaseClass(parent, panelName, text)
+	ClassPropertiesLabel( Panel *parent, const char *panelName, const char *text ) : BaseClass( parent, panelName, text )
 	{
 		m_flValue = m_flMax = 0;
 		m_pProgressBar = new vgui::ProgressBar( this, "ProgressBar" );
@@ -216,14 +207,15 @@ public:
 		m_pProgressBar->SetVisible( true );
 	}
 
-	void ApplySchemeSettings(IScheme *pScheme)
+	void ApplySchemeSettings( IScheme *pScheme )
 	{
-		BaseClass::ApplySchemeSettings(pScheme);
+		BaseClass::ApplySchemeSettings( pScheme );
 
 		//SetTextInset(10, 7);
-		SetContentAlignment(a_west);
-		m_pProgressBar->SetSize( GetWide() - 100, GetTall() );
-		m_pProgressBar->SetPos( 100, 0 );
+		SetContentAlignment( a_west );
+		const int inset = scheme()->GetProportionalScaledValueEx( GetScheme(), 100 );
+		m_pProgressBar->SetSize( max( 0, GetWide() - inset ), GetTall() );
+		m_pProgressBar->SetPos( inset, 0 );
 	}
 
 	void SetMaxValue( float flMaxValue )
@@ -238,9 +230,9 @@ public:
 
 	virtual void Paint()
 	{
-		m_pProgressBar->SetProgress( clamp( m_flValue / m_flMax, 0.0f, 1.0f ) );
+		m_pProgressBar->SetProgress( clamp( (m_flMax > 0 ? m_flValue / m_flMax : 0.0f), 0.0f, 1.0f ) );
 		m_pProgressBar->SetBgColor( Color( 0,0,0, 100 ) );
-		m_pProgressBar->SetFgColor( GetIntensityColor((int)(m_flValue/m_flMax * 100), 2, 100, 25, 50, 75, 100) );
+		m_pProgressBar->SetFgColor( GetIntensityColor((int)(( m_flMax > 0 ? m_flValue/m_flMax : 0.0f ) * 100 ), 2, 100, 25, 50, 75, 100 ) );
 
 		BaseClass::Paint();
 	}
@@ -254,15 +246,15 @@ private:
 };
 
 /////////////////////////////////////////////
-// MouseOverButton
+// FFClassMenuButton
 /////////////////////////////////////////////
-class MouseOverButton : public FFButton
+class FFClassMenuButton : public FFButton
 {
-	DECLARE_CLASS_SIMPLE(MouseOverButton, FFButton);
+	DECLARE_CLASS_SIMPLE( FFClassMenuButton, FFButton );
 
 public:
 
-	MouseOverButton(Panel *parent, const char *panelName, const char *text, Panel *pActionSignalTarget = NULL, const char *pCmd = NULL) : BaseClass(parent, panelName, text, pActionSignalTarget, pCmd)
+	FFClassMenuButton( Panel *parent, const char *panelName, const char *text, Panel *pActionSignalTarget = NULL, const char *pCmd = NULL ) : BaseClass( parent, panelName, text, pActionSignalTarget, pCmd )
 	{
 	}
 
@@ -272,26 +264,21 @@ public:
 		MOUSE_EXITED,
 	};
 
-	virtual void OnCursorEntered() 
+	// Both mouse hover and SDK keyboard navigation arm the button.
+	virtual void SetArmed( bool state )
 	{
-		BaseClass::OnCursorEntered();
-
-		KeyValues *msg = new KeyValues("MouseOverEvent");
-		msg->SetInt("event", MOUSE_ENTERED);
-		PostActionSignal(msg);
+		const bool changed = IsArmed() != state;
+		BaseClass::SetArmed( state );
+		if ( state && changed )
+		{
+			KeyValues *msg = new KeyValues( "MouseOverEvent" );
+			msg->SetInt( "event", MOUSE_ENTERED );
+			PostActionSignal( msg );
+		}
 	}
 
-	virtual void OnCursorExited()
-	{
-		BaseClass::OnCursorExited();
-
-		KeyValues *msg = new KeyValues("MouseOverEvent");
-		msg->SetInt("event", MOUSE_EXITED);
-		PostActionSignal(msg);
-	}
 };
 
-// Mulch: TODO: make this work for pheeeeeeeesh-y
 CON_COMMAND( hud_reloadclassmenu, "hud_reloadclassmenu" )
 {
 	IViewPortPanel *pPanel = gViewPortInterface->FindPanelByName( PANEL_CLASS );
@@ -299,7 +286,7 @@ CON_COMMAND( hud_reloadclassmenu, "hud_reloadclassmenu" )
 	if( !pPanel )
 		return;
 
-	CClassMenu *pClassMenu = dynamic_cast< CClassMenu * >( pPanel );
+	CFFClassMenu *pClassMenu = dynamic_cast< CFFClassMenu * >( pPanel );
 	if( !pClassMenu )
 		return;
 
@@ -313,171 +300,150 @@ CON_COMMAND( hud_reloadclassmenu, "hud_reloadclassmenu" )
 //-----------------------------------------------------------------------------
 // Purpose: Constructor
 //-----------------------------------------------------------------------------
-CFFClassMenu::CFFClassMenu( IViewPort *pViewPort ) : CClassMenu( pViewPort )
+CFFClassMenu::CFFClassMenu( IViewPort *pViewPort ) : CClassMenu( pViewPort, PANEL_CLASS )
 {
-	m_pViewPort = pViewPort;
-	m_iScoreBoardKey = BUTTON_CODE_INVALID; // this is looked up in Activate()
-	m_iTeam = 0;
+	m_flNextUpdate = 0.0f;
+	// Separate SDK mouseover pages from the FF description.
+	m_pPanel->SetName( "ClassPages" );
+	m_pPanel->SetVisible( false );
 
-	// initialize dialog
-	SetTitle("", true);
+	m_pClassInfo = new RichText( this, "ClassInfo" );
+	m_pClassInfo->SetVerticalScrollbar( false );
+	m_pClassInfo->SetBgColor( Color( 0, 0, 0, 50 ) );
+	m_pClassInfo->SetPaintBorderEnabled( true );
+	m_pClassInfo->SetPaintBackgroundEnabled( true );
+	m_pClassInfo->SetPaintBackgroundType( 2 );
 
-	// load the new scheme early!!
-	SetScheme("ClientScheme");
-	SetMoveable(false);
-	SetSizeable(false);
-	SetProportional(true);
+	m_pCancelButton = new FFButton( this, "CancelButton", "#FF_CANCEL" );
+	m_pRandomButton = new FFClassMenuButton( this, "RandomButton", "#FF_RANDOM", this, "class random" );
 
-	// hide the system buttons
-	SetTitleBarVisible( false );
+	m_pPrimaryGren = new LoadoutLabel( this, "PrimaryGren", "Primary" );
+	m_pSecondaryGren = new LoadoutLabel( this, "SecondaryGren", "Secondary" );
 
-	m_pClassInfo = new RichText(this, "ClassInfo");
-	m_pClassInfo->SetVerticalScrollbar(false);
-	m_pClassInfo->SetBgColor(Color(0, 0, 0, 50));
-	m_pClassInfo->SetPaintBorderEnabled(true);
-	m_pClassInfo->SetPaintBackgroundEnabled(true);
-	m_pClassInfo->SetPaintBackgroundType(2);
+	m_pGrenadesSection = new Section( this, "GrenadesSection" );
+	m_pWeaponsSection = new Section( this, "WeaponsSection" );
+	m_pClassInfoSection = new Section( this, "ClassInfoSection" );
+	m_pClassRoleSection = new Section( this, "ClassRoleSection" );
 
-	m_pCancelButton = new FFButton(this, "CancelButton", "#FF_CANCEL");
-	m_pRandomButton = new MouseOverButton(this, "RandomButton", "#FF_RANDOM", this, "RandomButton");
+	m_pClassRole = new Label( this, "ClassRole", "" );
 
-	m_pPrimaryGren = new LoadoutLabel(this, "PrimaryGren", "Primary");
-	m_pSecondaryGren = new LoadoutLabel(this, "SecondaryGren", "Secondary");
+	char panelName[ 12 ];
+	char text[ 12 ];
 
-	m_pGrenadesSection = new Section(this, "GrenadesSection");
-	m_pWeaponsSection = new Section(this, "WeaponsSection");
-	m_pClassInfoSection = new Section(this, "ClassInfoSection");
-	m_pClassRoleSection = new Section(this, "ClassRoleSection");
-
-	m_pClassRole = new Label(this, "ClassRole", "");
-	
-	char panelName[12];
-	char text[12];
-
-	for (int i = 0; i < 7; i++)
+	for ( int i = 0; i < ARRAYSIZE( m_WepSlots ); i++ )
 	{
-		memset(&panelName, 0, sizeof(panelName));
-		memset(&text, 0, sizeof(text));
-		
-		V_snprintf(panelName, sizeof(panelName), "WepSlot%i", i + 1);
-		V_snprintf(text, sizeof(text), "Weapon %i", i + 1);
-		
-		m_WepSlots[i] = new LoadoutLabel(this, panelName, text);
+		memset( &panelName, 0, sizeof( panelName ) );
+		memset( &text, 0, sizeof( text ) );
+
+		V_snprintf( panelName, sizeof( panelName ), "WepSlot%i", i + 1 );
+		V_snprintf( text, sizeof( text ), "Weapon %i", i + 1 );
+
+		m_WepSlots[ i ] = new LoadoutLabel( this, panelName, text );
 	}
 
-	char* pszButtons[] = { "ScoutButton", "SniperButton", "SoldierButton", "DemomanButton", "MedicButton", "HwguyButton", "PyroButton", "SpyButton", "EngineerButton", "CivilianButton" };
+	const char *pszButtons[] = { "ScoutButton", "SniperButton", "SoldierButton", "DemomanButton", "MedicButton", "HwguyButton", "PyroButton", "SpyButton", "EngineerButton", "CivilianButton" };
 
-	for (int iClassIndex = 0; iClassIndex < ARRAYSIZE(pszButtons); iClassIndex++)
+	for ( int iClassIndex = 0; iClassIndex < ARRAYSIZE( pszButtons ); iClassIndex++ )
 	{
-		m_pClassButtons[iClassIndex] = new MouseOverButton(this, pszButtons[iClassIndex], (const char*)NULL, this, pszButtons[iClassIndex]);
+		m_pClassButtons[iClassIndex] = new FFClassMenuButton( this, pszButtons[ iClassIndex ], ( const char* )NULL, this, VarArgs( "class %s", szClassNames[ iClassIndex ] ) );
 	}
 
-	m_pSpeed = new ClassPropertiesLabel(this, "SpeedLabel", "Speed");
-	m_pSpeed->SetMaxValue(400 - 180);
-	m_pFirepower = new ClassPropertiesLabel(this, "FirepowerLabel", "Firepower");
-	m_pFirepower->SetMaxValue(100);
-	m_pHealth = new ClassPropertiesLabel(this, "HealthLabel", "Health");
-	m_pHealth->SetMaxValue(400);
+	m_pSpeed = new ClassPropertiesLabel( this, "SpeedLabel", "Speed" );
+	m_pSpeed->SetMaxValue( 400 - 180 );
+	m_pFirepower = new ClassPropertiesLabel( this, "FirepowerLabel", "Firepower" );
+	m_pFirepower->SetMaxValue( 100 );
+	m_pHealth = new ClassPropertiesLabel( this, "HealthLabel", "Health" );
+	m_pHealth->SetMaxValue( 400 );
 
-	m_pModelView = new PlayerModelPanel(this, "ClassPreview");
+	m_pModelView = new PlayerModelPanel( this, "ClassPreview" );
 
 	// HACKHACKHACKHACK
 	// The pushing and popping in m_pModelView is breaking the rendering of subsequent
 	// vgui items. Therefore we are sticking this right to the front so that it is
 	// rendered last.
-	m_pModelView->SetZPos(50);
+	m_pModelView->SetZPos( 50 );
 
-	LoadControlSettings("Resource/UI/ClassMenu.res");
+	LoadControlSettings( "Resource/UI/ClassMenu.res" );
 
 	Reset();
-
-	// Inheriting classes are responsible for calling LoadControlSettings()!
 }
 
 //-----------------------------------------------------------------------------
-// Purpose: Destructor
-//-----------------------------------------------------------------------------
-CFFClassMenu::~CFFClassMenu()
-{
-}
-
-//-----------------------------------------------------------------------------
-// Purpose: 
+// Purpose:
 //-----------------------------------------------------------------------------
 void CFFClassMenu::Reset()
 {
-	SetClassInfoVisible(false);
+	SetClassInfoVisible( false );
 }
 
-void CFFClassMenu::SetClassInfoVisible(bool state)
+void CFFClassMenu::SetClassInfoVisible( bool state )
 {
-	if (state == false)
+	if ( state == false )
 		m_pModelView->Reset();
 
-	m_pPrimaryGren->SetVisible(state);
-	m_pSecondaryGren->SetVisible(state);
+	m_pPrimaryGren->SetVisible( state );
+	m_pSecondaryGren->SetVisible( state );
 
-	for (int i = 0; i < 7; i++)
-		m_WepSlots[i]->SetVisible(state);
+	for ( int i = 0; i < ARRAYSIZE( m_WepSlots ); i++ )
+		m_WepSlots[ i ]->SetVisible( state );
 
-	m_pSpeed->SetVisible(state);
-	m_pFirepower->SetVisible(state);
-	m_pHealth->SetVisible(state);
-	m_pClassInfo->SetVisible(state);
-	m_pClassRole->SetVisible(state);
+	m_pSpeed->SetVisible( state );
+	m_pFirepower->SetVisible(state );
+	m_pHealth->SetVisible( state );
+	m_pClassInfo->SetVisible( state );
+	m_pClassRole->SetVisible( state );
 
-	m_pGrenadesSection->SetVisible(state);
-	m_pWeaponsSection->SetVisible(state);
-	m_pClassInfoSection->SetVisible(state);
-	m_pClassRoleSection->SetVisible(state);
+	m_pGrenadesSection->SetVisible( state );
+	m_pWeaponsSection->SetVisible( state );
+	m_pClassInfoSection->SetVisible( state );
+	m_pClassRoleSection->SetVisible( state );
 }
 
 //-----------------------------------------------------------------------------
 // Purpose: Update the menu with everything
 //-----------------------------------------------------------------------------
-void CFFClassMenu::Update() 
+void CFFClassMenu::Update()
 {
-	if ( !g_FF_PR ) 
+	m_flNextUpdate = gpGlobals->curtime + 0.2f;
+	if ( !g_FF_PR )
 		return;
 
 	C_BasePlayer *pLocalPlayer = C_BasePlayer::GetLocalPlayer();
 
-	if (pLocalPlayer == NULL)
+	if (pLocalPlayer == NULL || pLocalPlayer->GetTeamNumber() < FIRST_GAME_TEAM ||
+		pLocalPlayer->GetTeamNumber() >= TEAM_COUNT)
 		return;
 
-	char nSpacesRemaining[10];
-	UTIL_GetClassSpaces(pLocalPlayer->GetTeamNumber(), nSpacesRemaining);
+	char nSpacesRemaining[ 10 ];
+	UTIL_GetClassSpaces( pLocalPlayer->GetTeamNumber(), nSpacesRemaining );
 
 	int nOptions = 0;
 
-	for (int iClassIndex = 0; iClassIndex < 10; iClassIndex++) 
+	for ( int iClassIndex = 0; iClassIndex < 10; iClassIndex++ )
 	{
-		Button *pClassButton = m_pClassButtons[iClassIndex];
+		Button *pClassButton = m_pClassButtons[ iClassIndex ];
 
-		switch (nSpacesRemaining[iClassIndex])
+		switch ( nSpacesRemaining[ iClassIndex ] )
 		{
 		case -1:
-//			pClassButton->SetVisible(false);
-//			break;
 		case 0:
-			pClassButton->SetVisible(true);
-			pClassButton->SetEnabled(false);
+			pClassButton->SetVisible( true );
+			pClassButton->SetEnabled( false );
 			break;
 		default:
-			pClassButton->SetVisible(true);
-			pClassButton->SetEnabled(true);
-			
+			pClassButton->SetVisible( true );
+			pClassButton->SetEnabled( true );
+
 			nOptions++;
 		}
 	}
 
 	// Random button only enabled when there's more than one class
-	m_pRandomButton->SetVisible((nOptions > 1));
+	m_pRandomButton->SetVisible( ( nOptions > 1 ) );
 
 	// Cancel only visible if they already have a class
-	m_pCancelButton->SetVisible( ( g_ff_PR->GetClass( pLocalPlayer->entindex() ) != 0 ) );
+	m_pCancelButton->SetVisible( ( g_FF_PR->GetClass( pLocalPlayer->entindex() ) != 0 ) );
 
-	m_flNextUpdate = gpGlobals->curtime + 0.2f;
 }
 
 //-----------------------------------------------------------------------------
@@ -485,29 +451,27 @@ void CFFClassMenu::Update()
 //-----------------------------------------------------------------------------
 void CFFClassMenu::OnCommand( const char *command )
 {
-	if ( Q_stricmp( command, "cancel" ) )
-	
-		engine->ClientCmd( VarArgs("class %s", command ) );
-
+	// SDK resource commands already contain the class prefix. Execute once.
 	m_pViewPort->ShowPanel( this, false );
-
 	BaseClass::OnCommand( command );
 }
 
 //-----------------------------------------------------------------------------
 // Purpose: shows the class menu
 //-----------------------------------------------------------------------------
-void CFFClassMenu::ShowPanel(bool bShow)
+void CFFClassMenu::ShowPanel( bool bShow )
 {
-	if (BaseClass::IsVisible() == bShow)
+	if ( BaseClass::IsVisible() == bShow )
 		return;
 
-	m_pViewPort->ShowBackGround(bShow);
+	m_pViewPort->ShowBackGround( bShow );
 
 	if ( bShow )
 	{
+		m_iScoreBoardKey = gameuifuncs->GetButtonCodeForBind( "showscores" );
 		Activate();
 		SetMouseInputEnabled( true );
+		SetKeyBoardInputEnabled( true );
 
 		// Update straight away
 		Update();
@@ -520,121 +484,75 @@ void CFFClassMenu::ShowPanel(bool bShow)
 	{
 		SetVisible( false );
 		SetMouseInputEnabled( false );
+		SetKeyBoardInputEnabled( false );
 		Reset();
-	}
-}
-
-//-----------------------------------------------------------------------------
-// Purpose: Nothing
-//-----------------------------------------------------------------------------
-void CFFClassMenu::SetData(KeyValues *data)
-{
-	// do nothing
-}
-
-//-----------------------------------------------------------------------------
-// Purpose: Sets the text of a control by name
-//-----------------------------------------------------------------------------
-void CFFClassMenu::SetLabelText(const char *textEntryName, const char *text)
-{
-	Label *entry = dynamic_cast<Label *>(FindChildByName(textEntryName));
-	if (entry)
-	{
-		entry->SetText(text);
-	}
-}
-
-//-----------------------------------------------------------------------------
-// Purpose: Sets the visibility of a button by name
-//-----------------------------------------------------------------------------
-void CFFClassMenu::SetVisibleButton(const char *textEntryName, bool state)
-{
-	Button *entry = dynamic_cast<Button *>(FindChildByName(textEntryName));
-	if (entry)
-	{
-		entry->SetVisible(state);
 	}
 }
 
 void CFFClassMenu::OnKeyCodePressed(KeyCode code)
 {
-	int nDir = 0;
-
-	switch ( code )
+	// Show the scoreboard over this if needed
+	if ( gameuifuncs->GetButtonCodeForBind( "showscores" ) == code )
 	{
-	case KEY_XBUTTON_UP:
-	case KEY_XSTICK1_UP:
-	case KEY_XSTICK2_UP:
-	case KEY_UP:
-	case KEY_XBUTTON_LEFT:
-	case KEY_XSTICK1_LEFT:
-	case KEY_XSTICK2_LEFT:
-	case KEY_LEFT:
-		nDir = -1;
-		break;
-
-	case KEY_XBUTTON_DOWN:
-	case KEY_XSTICK1_DOWN:
-	case KEY_XSTICK2_DOWN:
-	case KEY_DOWN:
-	case KEY_XBUTTON_RIGHT:
-	case KEY_XSTICK1_RIGHT:
-	case KEY_XSTICK2_RIGHT:
-	case KEY_RIGHT:
-		nDir = 1;
-		break;
+		BaseClass::OnKeyCodePressed( code );
+		return;
 	}
 
-	// Show the scoreboard over this if needed
-	if (gameuifuncs->GetButtonCodeForBind("showscores") == code)
-		gViewPortInterface->ShowPanel(PANEL_SCOREBOARD, true);
-
-	if (gameuifuncs->GetButtonCodeForBind("serverinfo") == code)
-		engine->ClientCmd("serverinfo");
+	if ( gameuifuncs->GetButtonCodeForBind( "serverinfo" ) == code )
+	{
+		engine->ClientCmd( "serverinfo" );
+		return;
+	}
 
 	// Support hiding the class menu by hitting your changeclass button again like TFC
 	// 0001232: Or if the user presses escape, kill the menu
-	if (gameuifuncs->GetButtonCodeForBind("changeclass") == code ||
-		gameuifuncs->GetButtonCodeForBind("cancelselect") == code)
-		gViewPortInterface->ShowPanel(this, false);
-
-	// Support bring the team menu back up if the class menu is showing
-	if (gameuifuncs->GetButtonCodeForBind("changeteam") == code)
+	if ( code == KEY_ESCAPE || gameuifuncs->GetButtonCodeForBind( "changeclass" ) == code ||
+		gameuifuncs->GetButtonCodeForBind( "cancelselect" ) == code)
 	{
-		m_pViewPort->ShowPanel( this, false );
-		engine->ClientCmd("changeteam");
+		gViewPortInterface->ShowPanel( this, false );
+		return;
 	}
 
-	BaseClass::OnKeyCodePressed(code);
+	// Support bring the team menu back up if the class menu is showing
+	if ( gameuifuncs->GetButtonCodeForBind( "changeteam" ) == code )
+	{
+		m_pViewPort->ShowPanel( this, false );
+		engine->ClientCmd( "changeteam" );
+		return;
+	}
+
+	BaseClass::OnKeyCodePressed( code );
 }
 
-void CFFClassMenu::OnKeyCodeReleased(KeyCode code)
+void CFFClassMenu::OnKeyCodeReleased( KeyCode code )
 {
 	// Bug #0000524: Scoreboard gets stuck with the class menu up when you first join
 	// Hide the scoreboard now
-	if (gameuifuncs->GetButtonCodeForBind("showscores") == code)
+	if ( gameuifuncs->GetButtonCodeForBind( "showscores" ) == code )
 	{
-		gViewPortInterface->ShowPanel(PANEL_SCOREBOARD, false);
+		gViewPortInterface->ShowPanel( PANEL_SCOREBOARD, false );
 	}
 
-	BaseClass::OnKeyCodeReleased(code);
+	BaseClass::OnKeyCodeReleased( code );
 }
 
 //-----------------------------------------------------------------------------
 // Purpose: Update the main display
 //-----------------------------------------------------------------------------
-void CFFClassMenu::OnMouseOverMessage(KeyValues *data)
+void CFFClassMenu::OnMouseOverMessage( KeyValues *data )
 {
-	Button *pButton = (Button *) data->GetPtr("panel", NULL);
+	Button *pButton = (Button *) data->GetPtr( "panel", NULL );
 
 	// Could not determine where this came from
-	if (pButton == NULL)
+	if ( pButton == NULL || pButton->GetCommand() == NULL || !IsVisible() )
 		return;
 
 	// Get the command from this button and parse accordingly
-	if (data->GetInt("event") == MouseOverButton::MOUSE_ENTERED)
+	if ( data->GetInt( "event" ) == FFClassMenuButton::MOUSE_ENTERED )
 	{
-		UpdateClassInfo( pButton->GetCommand()->GetString("command") );
+		const char *command = pButton->GetCommand()->GetString( "command" );
+		if ( !Q_strnicmp( command, "class ", 6 ) )
+			UpdateClassInfo( command + 6 );
 	}
 }
 
@@ -643,31 +561,34 @@ void CFFClassMenu::OnMouseOverMessage(KeyValues *data)
 //-----------------------------------------------------------------------------
 void CFFClassMenu::UpdateClassInfo(const char *pszClassName)
 {
-	if (Q_stricmp(pszClassName, "random") == 0)
+	if ( !Q_stricmp( pszClassName, "random") )
 	{
-		SetClassInfoVisible(false);
+		SetClassInfoVisible( false );
 		return;
 	}
 
-	m_pModelView->SetClass(pszClassName);
-	SetClassInfoVisible(true);
-	
+	// Clear the previous class before attempting to read a new one.
+	SetClassInfoVisible( false );
+
 	// First get the class
 	CBasePlayer *pLocalPlayer = CBasePlayer::GetLocalPlayer();
 
-	if (pLocalPlayer == NULL)
+	if ( pLocalPlayer == NULL || !g_pGameRules )
 		return;
 
 	PLAYERCLASS_FILE_INFO_HANDLE hClassInfo;
-	bool bReadInfo = ReadPlayerClassDataFromFileForSlot(*pFilesystem, pszClassName, &hClassInfo, g_pGameRules->GetEncryptionKey());
+	bool bReadInfo = ReadPlayerClassDataFromFileForSlot( *pFilesystem, pszClassName, &hClassInfo, g_pGameRules->GetEncryptionKey() );
 
 	if (!bReadInfo)
 		return;
 
-	const CFFPlayerClassInfo *pClassInfo = GetFilePlayerClassInfoFromHandle(hClassInfo);
+	const CFFPlayerClassInfo *pClassInfo = GetFilePlayerClassInfoFromHandle( hClassInfo );
 
-	if (!pClassInfo)
+	if ( !pClassInfo )
 		return;
+
+	m_pModelView->SetClass( pszClassName );
+	SetClassInfoVisible( true );
 
 	m_pSpeed->SetValue( pClassInfo->m_iSpeed - 180 );
 	m_pHealth->SetValue( pClassInfo->m_iHealth + pClassInfo->m_iMaxArmour );
@@ -677,61 +598,61 @@ void CFFClassMenu::UpdateClassInfo(const char *pszClassName)
 
 	m_pClassRole->SetText( pClassInfo->m_szRole );
 
-	for (int i = 0; i < 7; i++)
-		m_WepSlots[i]->SetVisible(false);
+	for ( int i = 0; i < ARRAYSIZE( m_WepSlots ); i++ )
+		m_WepSlots[ i ]->SetVisible( false );
 
-	for (int i=0; i<pClassInfo->m_iNumWeapons && i<8; i++)
+	for ( int i = 0; i < pClassInfo->m_iNumWeapons && i < ARRAYSIZE( m_WepSlots ); i++ )
 	{
 		// Use the last weapon as their primary
-		const char *pszWeapon = pClassInfo->m_aWeapons[i];
+		const char *pszWeapon = pClassInfo->m_aWeapons[ i ];
 
 		// Now load the weapon info
 		WEAPON_FILE_INFO_HANDLE hWeaponInfo;
-		bReadInfo = ReadWeaponDataFromFileForSlot(*pFilesystem, pszWeapon, &hWeaponInfo, g_pGameRules->GetEncryptionKey());
+		bReadInfo = ReadWeaponDataFromFileForSlot( *pFilesystem, pszWeapon, &hWeaponInfo, g_pGameRules->GetEncryptionKey() );
 
-		if (!bReadInfo)
+		if ( !bReadInfo )
 			continue;
 
-		const CFFWeaponInfo *pWeaponInfo = (CFFWeaponInfo *) GetFileWeaponInfoFromHandle(hWeaponInfo);
+		const CFFWeaponInfo *pWeaponInfo = ( CFFWeaponInfo *) GetFileWeaponInfoFromHandle( hWeaponInfo );
 
-		if (!pWeaponInfo)
+		if ( !pWeaponInfo )
 			continue;
 
-		m_WepSlots[i]->SetText(pWeaponInfo->szPrintName);
-		m_WepSlots[i]->RemoveAllIcons();
-		m_WepSlots[i]->AddIcon( pWeaponInfo->iconInactive, vgui::scheme()->GetIScheme(GetScheme())->GetFont( "WeaponIconsClassSelect" ) );
-		m_WepSlots[i]->SetVisible(true);
+		m_WepSlots[ i ]->SetText( pWeaponInfo->szPrintName );
+		m_WepSlots[ i ]->RemoveAllIcons();
+		m_WepSlots[ i ]->AddIcon( pWeaponInfo->iconInactive, vgui::scheme()->GetIScheme(GetScheme())->GetFont( "WeaponIconsClassSelect" ) );
+		m_WepSlots[ i ]->SetVisible( true );
 	}
 
 	const char *pszPrimaryName = FF_GetPrimaryName( Class_StringToInt( pszClassName ) );
-	m_pPrimaryGren->SetVisible(false);
+	m_pPrimaryGren->SetVisible( false );
 
-	GRENADE_FILE_INFO_HANDLE hGrenInfo = LookupGrenadeInfoSlot(pszPrimaryName);
+	GRENADE_FILE_INFO_HANDLE hGrenInfo = LookupGrenadeInfoSlot( pszPrimaryName );
 	if (hGrenInfo)
 	{
-		CFFGrenadeInfo *pGrenInfo = GetFileGrenadeInfoFromHandle(hGrenInfo);
-		if (pGrenInfo)
+		CFFGrenadeInfo *pGrenInfo = GetFileGrenadeInfoFromHandle( hGrenInfo );
+		if ( pGrenInfo )
 		{
 			m_pPrimaryGren->RemoveAllIcons();
 			m_pPrimaryGren->AddIcon( pGrenInfo->iconAmmo );
 			m_pPrimaryGren->SetText( pGrenInfo->szPrintName );
-			m_pPrimaryGren->SetVisible(true);
+			m_pPrimaryGren->SetVisible( true );
 		}
 	}
 
 	const char *pszSecondaryName = FF_GetSecondaryName( Class_StringToInt( pszClassName ) );
-	m_pSecondaryGren->SetVisible(false);
+	m_pSecondaryGren->SetVisible( false );
 
 	hGrenInfo = LookupGrenadeInfoSlot(pszSecondaryName);
 	if (hGrenInfo)
 	{
-		CFFGrenadeInfo *pGrenInfo = GetFileGrenadeInfoFromHandle(hGrenInfo);
-		if (pGrenInfo)
+		CFFGrenadeInfo *pGrenInfo = GetFileGrenadeInfoFromHandle( hGrenInfo );
+		if ( pGrenInfo )
 		{
 			m_pSecondaryGren->RemoveAllIcons();
 			m_pSecondaryGren->AddIcon( pGrenInfo->iconAmmo );
 			m_pSecondaryGren->SetText( pGrenInfo->szPrintName );
-			m_pSecondaryGren->SetVisible(true);
+			m_pSecondaryGren->SetVisible( true );
 		}
 	}
 }

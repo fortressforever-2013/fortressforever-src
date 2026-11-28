@@ -27,15 +27,15 @@ namespace vgui
 	class ModelPanel : public Panel
 	{
 	public:
-		DECLARE_CLASS_SIMPLE(ModelPanel, Panel);
+		DECLARE_CLASS_SIMPLE( ModelPanel, Panel );
 
-		ModelPanel(Panel *pParent, const char *pName);
+		ModelPanel( Panel *pParent, const char *pName );
 		virtual ~ModelPanel();
 
 		virtual void Paint();
-		virtual void SetModel(const char *pszPlayerModelName);
-		virtual void SetupPositioningAndLighting(Vector &vecOrigin);
-		virtual void DoRendering(Vector vecOrigin);
+		virtual void SetModel( const char *pszPlayerModelName );
+		virtual void SetupPositioningAndLighting( Vector &vecOrigin );
+		virtual void DoRendering( Vector vecOrigin );
 		virtual void DrawModels();
 		virtual void Reset();
 
@@ -53,17 +53,17 @@ namespace vgui
 	class PlayerModelPanel : public ModelPanel
 	{
 	public:
-		DECLARE_CLASS_SIMPLE(PlayerModelPanel, ModelPanel);
+		DECLARE_CLASS_SIMPLE( PlayerModelPanel, ModelPanel );
 
-		PlayerModelPanel(Panel *pParent, const char *pName);
+		PlayerModelPanel( Panel *pParent, const char *pName );
 		virtual ~PlayerModelPanel();
 
 		virtual void Paint();
 		virtual void DrawModels();
 
-		void SetClass(const char *pszClassname);
-		void SetAnimations(const char *pszUpper, const char *pszLower);
-		void SetWeaponModel(const char *pszWeaponModelName);
+		void SetClass( const char *pszClassname );
+		void SetAnimations( const char *pszUpper, const char *pszLower );
+		void SetWeaponModel( const char *pszWeaponModelName );
 		void Reset();
 
 	private:
@@ -71,9 +71,9 @@ namespace vgui
 		//C_BaseAnimatingOverlay *m_pWeaponModel;
 		CHandle<C_BaseAnimating> m_hWeaponModel;
 
-		char m_szWeaponModelName[128];
-		char m_szLowerAnim[128];
-		char m_szUpperAnim[128];
+		char m_szWeaponModelName[ 128 ];
+		char m_szLowerAnim[ 128 ];
+		char m_szUpperAnim[ 128 ];
 	};
 }
 
