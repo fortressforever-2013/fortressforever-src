@@ -353,9 +353,6 @@ void CFFPlayer::FireBullet(
 
 		if (tr.hitgroup == HITGROUP_HEAD)
 		{
-			DevMsg("Headshot, damage multiplied by %f\n", HEADSHOT_MOD );
-			flCurrentDamage *= HEADSHOT_MOD;
-
 			float flHeadshotMod = (flSniperRifleCharge >= FF_SNIPER_MAXCHARGE)?HEADSHOT_MOD : HEADSHOT_MOD_PARTIAL;
 			DevMsg("Headshot, damage multiplied by %f\n", flHeadshotMod);
 			flCurrentDamage*= flHeadshotMod;
