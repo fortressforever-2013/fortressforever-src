@@ -292,6 +292,13 @@ void CFFPlayer::FireBullet(
 	//NDebugOverlay::SweptBox(vecSrc, vecEnd, -vecHull, vecHull, tmpAngle, 255, 0, 0, 255, 10.0f);
 #endif
 
+	if (bDoEffects)
+	{
+		Vector vecTracerSrc;
+		ComputeTracerStartPosition (vecSrc, &vecTracerSrc);
+		MakeTracer (vecTracerSrc, tr, TRACER_LINE);
+	}
+	
 	if (tr.fraction == 1.0f)
 		return; // we didn't hit anything, stop tracing shoot
 
@@ -353,9 +360,6 @@ void CFFPlayer::FireBullet(
 
 		if (tr.hitgroup == HITGROUP_HEAD)
 		{
-			DevMsg("Headshot, damage multiplied by %f\n", HEADSHOT_MOD );
-			flCurrentDamage *= HEADSHOT_MOD;
-
 			float flHeadshotMod = (flSniperRifleCharge >= FF_SNIPER_MAXCHARGE)?HEADSHOT_MOD : HEADSHOT_MOD_PARTIAL;
 			DevMsg("Headshot, damage multiplied by %f\n", flHeadshotMod);
 			flCurrentDamage*= flHeadshotMod;
