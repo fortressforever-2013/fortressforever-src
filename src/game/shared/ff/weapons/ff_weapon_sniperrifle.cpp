@@ -257,10 +257,10 @@ void CFFWeaponLaserDot::SetLaserPosition(const Vector &origin)
 				if (pWeapon && pWeapon->GetAttachment(1, vecMuzzle, angMuzzle))
 				vecBeamStart = vecMuzzle;
 				
-				float flWidth = max(1.0f, CalcDistanceToLineSegment (CurrentViewOrigin(), tr.startpos, tr.endpos) * 0.002f);
+				float flWidth = max(1.0f, CalcDistanceToLineSegment (CurrentViewOrigin(), vecBeamStart, tr.endpos) * 0.002f);
 				color32 colour = {255, 0, 0, alpha};
 
-				FX_DrawLine(tr.startpos, tr.endpos, flWidth, m_pMaterial, colour);
+				FX_DrawLine(vecBeamStart, tr.endpos, flWidth, m_pMaterial, colour);
 			}
 		}
 		else
