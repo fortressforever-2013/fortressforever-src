@@ -17,12 +17,12 @@ Fortress Forever is based upon Source SDK 2006, the original repository of the g
   * C++ MFC Library for latest v143 build tools (x86 and x64)
   * Windows 11 SDK (10.0.22000.0)
 <br><br>
-  1. Clone this repository and run `.\creategameprojects.bat` or `.\createallprojects.bat` located in `src`
+  1. Clone this repository and run `.\creategameprojects.bat` or `.\createallprojects.bat` located in `mp\src`
       * This will generate the project files and solution files that are needed in order to compile the game.
   2. Open the generated `Game_FF.sln` or `Everything_FF.sln` using Visual Studio 2022.
   3. Switch the current configuration from `Debug` to `Release`.
   4. Run `Build Solution`.
-      * The compiled binaries should automatically be copied to `game\FortressForever2013`.
+      * The compiled binaries should automatically be copied to `mp\game\FortressForever2013`.
 
 - ## Linux
   **Note:** These instructions were only tested on Ubuntu 22.04 (Jammy Jellyfish), but should work for most Debian-based Linux distributions.
@@ -35,10 +35,10 @@ Fortress Forever is based upon Source SDK 2006, the original repository of the g
   - `g++-9-multilib`
 
   To be able to compile Fortress Forever 2013 on Linux, you will need to do the following:
-  1. Clone this repository and run `./creategameprojects` or `./createallprojects` located in `src`
+  1. Clone this repository and run `./creategameprojects` or `./createallprojects` located in `mp/src`
       * This will generate the makefiles that are needed in order to compile the game.
-  2. Run `make -f Game_FF.mak` in `src` and the source code will start compiling.
-      * The compiled binaries would automatically be copied to `game/FortressForever2013`.
+  2. Run `make -f Game_FF.mak` in `mp/src` and the source code will start compiling.
+      * The compiled binaries would automatically be copied to `mp/game/FortressForever2013`.
 
 # External content
 - ### [Coplay](https://github.com/CoaXioN-Games/coplay)
