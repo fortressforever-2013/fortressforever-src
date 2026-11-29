@@ -19,11 +19,11 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Create Project
-        working-directory: src
+        working-directory: mp/src
         run: devtools/bin/vpc /ff +game /mksln Game_FF
 
       - name: Build Project
-        working-directory: src
+        working-directory: mp/src
         env:
           CC: gcc-10
           CXX: g++-10
@@ -34,6 +34,6 @@ jobs:
         with:
           name: ff_linux
           path: |
-            game/FortressForever2013/bin/*.so
-            game/FortressForever2013/bin/*.dbg
+            mp/game/FortressForever2013/bin/*.so
+            mp/game/FortressForever2013/bin/*.dbg
           retention-days: 1
