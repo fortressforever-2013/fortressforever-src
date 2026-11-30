@@ -16,7 +16,7 @@
 #include <vgui_controls/HTML.h>
 
 #include <igameevents.h>
-#include "vguitextwindow.h"
+#include "ff_textwindow.h"
 #include <game/client/iviewport.h>
 #include <vgui/KeyCode.h>
 #include "shareddefs.h"
@@ -42,15 +42,15 @@ public:
 	virtual bool NeedsUpdate( void ) { return false; }
 	virtual bool HasInputElements( void ) { return true; }
 	virtual void ShowPanel( bool bShow );
-	
+
 	virtual void OnKeyCodePressed(vgui::KeyCode code);
 	virtual void OnKeyCodeReleased(vgui::KeyCode code);
-	
+
 	virtual void FireGameEvent(IGameEvent *event);
 
 	// both vgui::Frame and IViewPortPanel define these, so explicitly define them here as passthroughs to vgui
 	vgui::VPANEL GetVPanel( void ) { return BaseClass::GetVPanel(); }
-  	virtual bool IsVisible() { return BaseClass::IsVisible(); }
+	virtual bool IsVisible() { return BaseClass::IsVisible(); }
   	virtual void SetParent( vgui::VPANEL parent ) { BaseClass::SetParent( parent ); }
 
 public:
@@ -63,10 +63,44 @@ public:
 
 	virtual void ApplySchemeSettings( vgui::IScheme *pScheme );
 
-protected:	
+protected:
 	// vgui overrides
 	virtual void OnCommand( const char *command );
+
+	IViewPort* m_pViewPort;
+	char		m_szTitle[255];
+	char		m_szMessage[2048];
+	char		m_szMessageFallback[2048];
+	//=============================================================================
+	// HPE_BEGIN:
+	// [Forrest] Replaced text window command string with TEXTWINDOW_CMD enumeration
+	// of options.  Passing a command string is dangerous and allowed a server network
+	// message to run arbitrary commands on the client.
+	//=============================================================================
+	int			m_nExitCommand;
+	//=============================================================================
+	// HPE_END
+	//=============================================================================
+	int			m_nContentType;
+	bool		m_bShownURL;
+	bool		m_bUnloadOnDismissal;
+
+	vgui::TextEntry* m_pTextMessage;
+
+	class CMOTDHTML : public vgui::HTML
+	{
+	private:
+		DECLARE_CLASS_SIMPLE(CMOTDHTML, vgui::HTML);
+
+	public:
+		CMOTDHTML(Panel* parent, const char* pchName) : vgui::HTML(parent, pchName) {}
+		virtual bool OnStartRequest(const char* url, const char* target, const char* pchPostData, bool bIsRedirect) OVERRIDE;
+	};
+	CMOTDHTML* m_pHTMLMessage;
+
+	vgui::Button* m_pOK;
+	vgui::Label* m_pTitleLabel;
 };
 
 
-#endif // VGUITEXTWINDOW_H
+#endif // FFTEXTWINDOW_H

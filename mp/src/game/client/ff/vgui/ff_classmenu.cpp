@@ -91,11 +91,11 @@ public:
 
 	void AddIcon( CHudTexture *pIcon )
 	{
-		if (!pIcon)
+		if ( !pIcon )
 			return;
 
-		m_Icons.AddToTail(pIcon);
-		m_IconFonts.AddToTail(pIcon->hFont);
+		m_Icons.AddToTail( pIcon );
+		m_IconFonts.AddToTail( pIcon->hFont );
 	}
 
 	void AddIcon( CHudTexture *pIcon, vgui::HFont hFont )
@@ -231,7 +231,7 @@ public:
 	virtual void Paint()
 	{
 		m_pProgressBar->SetProgress( clamp( (m_flMax > 0 ? m_flValue / m_flMax : 0.0f), 0.0f, 1.0f ) );
-		m_pProgressBar->SetBgColor( Color( 0,0,0, 100 ) );
+		m_pProgressBar->SetBgColor( Color( 0, 0, 0, 100 ) );
 		m_pProgressBar->SetFgColor( GetIntensityColor((int)(( m_flMax > 0 ? m_flValue/m_flMax : 0.0f ) * 100 ), 2, 100, 25, 50, 75, 100 ) );
 
 		BaseClass::Paint();
@@ -378,7 +378,7 @@ void CFFClassMenu::Reset()
 
 void CFFClassMenu::SetClassInfoVisible( bool state )
 {
-	if ( state == false )
+	if ( !state )
 		m_pModelView->Reset();
 
 	m_pPrimaryGren->SetVisible( state );
@@ -410,8 +410,8 @@ void CFFClassMenu::Update()
 
 	C_BasePlayer *pLocalPlayer = C_BasePlayer::GetLocalPlayer();
 
-	if (pLocalPlayer == NULL || pLocalPlayer->GetTeamNumber() < FIRST_GAME_TEAM ||
-		pLocalPlayer->GetTeamNumber() >= TEAM_COUNT)
+	if ( !pLocalPlayer || pLocalPlayer->GetTeamNumber() < FIRST_GAME_TEAM ||
+		pLocalPlayer->GetTeamNumber() >= TEAM_COUNT )
 		return;
 
 	char nSpacesRemaining[ 10 ];

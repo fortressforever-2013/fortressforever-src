@@ -14,7 +14,10 @@
 #include <vgui_controls/Frame.h>
 #include <vgui_controls/Button.h>
 #include <vgui_controls/HTML.h>
-
+#ifdef FF
+#include <igameevents.h>
+#include <vgui/KeyCode.h>
+#endif
 #include <game/client/iviewport.h>
 #include "shareddefs.h"
 
@@ -26,8 +29,11 @@ namespace vgui
 //-----------------------------------------------------------------------------
 // Purpose: displays the MOTD
 //-----------------------------------------------------------------------------
-
+#ifndef FF
 class CTextWindow : public vgui::Frame, public IViewPortPanel
+#else
+class CTextWindow : public vgui::Frame, public IViewPortPanel, public IGameEventListener2
+#endif
 {
 private:
 	DECLARE_CLASS_SIMPLE( CTextWindow, vgui::Frame );
@@ -43,6 +49,11 @@ public:
 	virtual bool NeedsUpdate( void ) { return false; }
 	virtual bool HasInputElements( void ) { return true; }
 	virtual void ShowPanel( bool bShow );
+ #ifdef FF
+	virtual void OnKeyCodeReleased(vgui::KeyCode code);
+	
+	virtual void FireGameEvent(IGameEvent *event);
+#endif
 
 	// both vgui::Frame and IViewPortPanel define these, so explicitly define them here as passthroughs to vgui
 	vgui::VPANEL GetVPanel( void ) { return BaseClass::GetVPanel(); }

@@ -54,14 +54,10 @@ public:
 
 	MESSAGE_FUNC_PARAMS( OnMouseOverMessage, "MouseOverEvent", data );
 
-protected:
+private:
 
 	void UpdateClassInfo( const char *pszClassName );
 	void SetClassInfoVisible( bool state );
-
-	// helper functions
-	void SetLabelText(const char *textEntryName, const char *text);
-	void SetVisibleButton(const char *textEntryName, bool state);
 
 	// command callbacks
 	void OnCommand( const char *command );

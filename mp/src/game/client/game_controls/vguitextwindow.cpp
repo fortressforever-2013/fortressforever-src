@@ -23,7 +23,11 @@
 #include <vgui_controls/Button.h>
 
 #include <game/client/iviewport.h>
-
+#ifdef FF
+#include "IGameUIFuncs.h"
+#include "ienginevgui.h"
+#include "ff_button.h"
+#endif
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 
@@ -74,7 +78,25 @@ CON_COMMAND( showinfo, "Shows a info panel: <type> <title> <message> [<command n
 //=============================================================================
 // HPE_END
 //=============================================================================
+#ifdef FF
+CON_COMMAND( hud_reloadserverinfo, "hud_reloadserverinfo" )
+{
+	IViewPortPanel *pPanel = gViewPortInterface->FindPanelByName( PANEL_INFO );
 
+	if( !pPanel )
+		return;
+
+	CTextWindow *pServerInfo = dynamic_cast< CTextWindow * >( pPanel );
+	if( !pServerInfo )
+		return;
+
+	vgui::HScheme scheme = vgui::scheme()->LoadSchemeFromFileEx( enginevgui->GetPanel( PANEL_CLIENTDLL ), "resource/ClientScheme.res", "HudScheme" );
+
+	pServerInfo->SetScheme( scheme );
+	pServerInfo->SetProportional( true );
+	pServerInfo->LoadControlSettings( "Resource/UI/TextWindow.res" );
+}
+#endif
 //-----------------------------------------------------------------------------
 // Purpose: Constructor
 //-----------------------------------------------------------------------------
@@ -104,13 +126,24 @@ CTextWindow::CTextWindow(IViewPort *pViewPort) : Frame(NULL, PANEL_INFO	)
 	m_pTextMessage = new TextEntry( this, "TextMessage" );
 	m_pHTMLMessage = new CMOTDHTML( this,"HTMLMessage" );
 	m_pTitleLabel  = new Label( this, "MessageTitle", "Message Title" );
+#ifndef FF
 	m_pOK		   = new Button(this, "ok", "#PropertyDialog_OK");
-
+#else
+	m_pOK		   = new FFButton(this, "ok", "#PropertyDialog_OK");
+#endif
 	m_pOK->SetCommand("okay");
 	m_pTextMessage->SetMultiline( true );
-	m_nContentType = TYPE_TEXT;
+#ifdef FF
+	m_pTextMessage->SetVerticalScrollbar(true);
+	m_pHTMLMessage->SetScrollbarsEnabled(false);
 
+	// to get server name
+	gameeventmanager->AddListener(this, "server_spawn", false);
+#endif
+	m_nContentType = TYPE_TEXT;
+#ifndef FF
 	Reset();
+#endif
 }
 
 //-----------------------------------------------------------------------------
@@ -121,8 +154,11 @@ void CTextWindow::ApplySchemeSettings( IScheme *pScheme )
 	BaseClass::ApplySchemeSettings( pScheme );
 
 	LoadControlSettings("Resource/UI/TextWindow.res");
-
+#ifndef FF
 	Update();
+#else
+	Reset();
+#endif
 }
 
 //-----------------------------------------------------------------------------
@@ -140,15 +176,25 @@ void CTextWindow::Reset( void )
 	// HPE_BEGIN:
 	// [Forrest] Replace strange hard-coded default message with hard-coded error message.
 	//=============================================================================
+#ifndef FF
 	V_strcpy_safe( m_szTitle, "Error loading info message." );
 	V_strcpy_safe( m_szMessage, "" );
 	V_strcpy_safe( m_szMessageFallback, "" );
+#else
+	V_strcpy_safe( m_szTitle, "Fortress Forever" );
+	V_strcpy_safe( m_szMessage, "motd" );
+	V_strcpy_safe( m_szMessageFallback, "motd" );
+#endif
 	//=============================================================================
 	// HPE_END
 	//=============================================================================
 
 	m_nExitCommand = TEXTWINDOW_CMD_NONE;
+#ifndef FF
 	m_nContentType = TYPE_TEXT;
+#else
+	m_nContentType = TYPE_INDEX;
+#endif
 	m_bShownURL = false;
 	m_bUnloadOnDismissal = false;
 	Update();
@@ -209,7 +255,14 @@ void CTextWindow::ShowIndex( const char *entry )
 		data = (const char *)g_pStringTableInfoPanel->GetStringUserData( index, &length );
 
 	if ( !data || !data[0] )
+#ifndef FF
 		return; // nothing to show
+#else
+	{
+		ShowURL("http://www.fortress-forever.com/defaultmotd/");
+		return; // show default
+	}
+#endif
 
 	// is this a web URL ?
 	if ( !Q_strncmp( data, "http://", 7 ) || !Q_strncmp( data, "https://", 8 ) )
@@ -374,6 +427,9 @@ void CTextWindow::OnCommand( const char *command )
 	BaseClass::OnCommand(command);
 }
 
+//-----------------------------------------------------------------------------
+// Purpose: Give them some key control too
+//-----------------------------------------------------------------------------
 void CTextWindow::OnKeyCodePressed( vgui::KeyCode code )
 {
 	if ( code == KEY_XBUTTON_A || code == KEY_XBUTTON_B )
@@ -381,6 +437,16 @@ void CTextWindow::OnKeyCodePressed( vgui::KeyCode code )
 		OnCommand( "okay" );
 		return;
 	}
+
+	// Show the scoreboard over this if needed
+	if (gameuifuncs->GetButtonCodeForBind("showscores") == code)
+		gViewPortInterface->ShowPanel(PANEL_SCOREBOARD, true);
+
+	// Support hiding the motd by hitting your serverinfo button again
+	// 0001232: Or if the user presses escape, kill the menu
+	if (gameuifuncs->GetButtonCodeForBind("serverinfo") == code ||
+		gameuifuncs->GetButtonCodeForBind("cancelselect") == code)
+		gViewPortInterface->ShowPanel(this, false);
 
 	BaseClass::OnKeyCodePressed(code);
 }
@@ -419,11 +485,21 @@ void CTextWindow::ShowPanel( bool bShow )
 	{
 		Activate();
 		SetMouseInputEnabled( true );
+#ifdef FF
+		SetKeyBoardInputEnabled(true);
+		SetCloseButtonVisible(false);
+		SetEnabled(true);
+
+		MoveToFront();
+#endif
 	}
 	else
 	{
 		SetVisible( false );
 		SetMouseInputEnabled( false );
+#ifdef FF
+		SetKeyBoardInputEnabled(false);
+#endif
 
 		if ( m_bUnloadOnDismissal && m_bShownURL && m_pHTMLMessage )
 		{
@@ -440,3 +516,31 @@ bool CTextWindow::CMOTDHTML::OnStartRequest( const char *url, const char *target
 
 	return BaseClass::OnStartRequest( url, target, pchPostData, bIsRedirect );
 }
+
+#ifdef FF
+//-----------------------------------------------------------------------------
+// Purpose: Get the server name
+//-----------------------------------------------------------------------------
+void CTextWindow::FireGameEvent( IGameEvent *event )
+{
+	const char * type = event->GetName();
+
+	if ( Q_strcmp(type, "server_spawn") == 0 )
+	{
+		Q_strncpy( m_szTitle, event->GetString("hostname"), 255 );
+	}
+
+	if( IsVisible() )
+		Update();
+}
+
+void CTextWindow::OnKeyCodeReleased(KeyCode code)
+{
+	// Bug #0000524: Scoreboard gets stuck with the class menu up when you first join
+	// Hide the scoreboard now
+	if (gameuifuncs->GetButtonCodeForBind("showscores") == code)
+		gViewPortInterface->ShowPanel(PANEL_SCOREBOARD, false);
+
+	BaseClass::OnKeyCodeReleased(code);
+}
+#endif
