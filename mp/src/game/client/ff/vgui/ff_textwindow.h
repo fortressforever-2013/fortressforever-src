@@ -16,7 +16,7 @@
 #include <vgui_controls/HTML.h>
 
 #include <igameevents.h>
-#include "vguitextwindow.h"
+#include "ff_textwindow.h"
 #include <game/client/iviewport.h>
 #include <vgui/KeyCode.h>
 #include "shareddefs.h"
@@ -69,4 +69,4 @@ protected:
 };
 
 
-#endif // VGUITEXTWINDOW_H
+#endif // FFTEXTWINDOW_H
