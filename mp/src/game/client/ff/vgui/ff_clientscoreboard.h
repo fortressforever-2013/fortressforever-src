@@ -12,13 +12,13 @@
 #endif
 
 #include <vgui_controls/Frame.h>
-#include <game/client/iviewport.h>
+#include "clientscoreboarddialog.h"
 #include "GameEventListener.h"
 
-#define TYPE_SPECTATORS		2	// a section for a spectator group
-#define TYPE_BLANK			3	// a blank section
+//#define TYPE_SPECTATORS		2	// a section for a spectator group
+//#define TYPE_BLANK			3	// a blank section
 #define TYPE_HEADER			4	// the main header
-#define TYPE_PLAYERS		5
+//#define TYPE_PLAYERS		5
 
 #define SCOREBOARD_NUMSECTIONS 8 // 6 teams, 1 blank section, 1 header section
 
@@ -100,8 +100,6 @@ public:
 	virtual void FireGameEvent( IGameEvent *event );
 	virtual void OnCommand( const char *command ); // |-- Mirv: Catch channel changing
 
-	virtual void UpdatePlayerAvatar( int playerIndex, KeyValues *kv );
-
 	int KeyInput(int down, int keynum, const char* pszCurrentBinding);
 			
 protected:
@@ -153,9 +151,6 @@ protected:
 
 	void MoveLabelToFront(const char *textEntryName);
 	void MoveToCenterOfScreen();
-
-	vgui::ImageList				*m_pImageList;
-	CUtlMap<CSteamID,int>		m_mapAvatarsToImageList;
 
 	CPanelAnimationVar( int, m_iAvatarWidth, "avatar_width", "34" );		// Avatar width doesn't scale with resolution
 	CPanelAnimationVarAliasType( int, m_iNameWidth, "name_width", "136", "proportional_int" );

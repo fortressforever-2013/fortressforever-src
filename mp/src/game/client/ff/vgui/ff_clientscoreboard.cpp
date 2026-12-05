@@ -8,20 +8,15 @@
 #include "cbase.h"
 #include <stdio.h>
 
-#include <cdll_client_int.h>
-#include <cdll_util.h>
-#include <globalvars_base.h>
-#include <igameresources.h>
 #include "IGameUIFuncs.h" // for key bindings
 #include "inputsystem/iinputsystem.h"
-#include "clientscoreboarddialog.h"
+#include "ff_clientscoreboard.h"
 #include <voice_status.h>
 
 #include <vgui/IScheme.h>
 #include <vgui/ILocalize.h>
 #include <vgui/ISurface.h>
 #include <vgui/IVGui.h>
-#include <vstdlib/IKeyValuesSystem.h>
 
 #include <KeyValues.h>
 #include <vgui_controls/ImageList.h>
@@ -30,8 +25,6 @@
 
 #include <game/client/iviewport.h>
 #include "c_ff_playerresource.h"
-
-#include "vgui_avatarimage.h"
 
 #include "in_buttons.h"
 #include "ff_gamerules.h"
@@ -43,14 +36,9 @@
 using namespace vgui;
 extern IGameUIFuncs* gameuifuncs; // for key binding details
 
-bool AvatarIndexLessFunc( const int &lhs, const int &rhs )	
-{ 
-	return lhs < rhs; 
-}
-
 extern bool g_fBlockedStatus[256];	// |-- Mirv: The blocked status of people's text
 
-CClientScoreBoardDialog *g_pScoreboard = NULL;
+CFFClientScoreBoardDialog *g_pScoreboard = NULL;
 
 //ConVar row_alpha("ffdev_row_alpha", "0.55", FCVAR_REPLICATED);
 //ConVar header_alpha("ffdev_header_alpha", "0.6", FCVAR_REPLICATED);
@@ -129,15 +117,10 @@ const char *szClassName[] = {	"",
 //-----------------------------------------------------------------------------
 // Purpose: Constructor
 //-----------------------------------------------------------------------------
-CClientScoreBoardDialog::CClientScoreBoardDialog(IViewPort *pViewPort) : Frame( NULL, PANEL_SCOREBOARD )
+CFFClientScoreBoardDialog::CFFClientScoreBoardDialog( IViewPort *pViewPort ) : CClientScoreBoardDialog( pViewPort )
 {
 	m_iPlayerIndexSymbol = KeyValuesSystem()->GetSymbolForString("playerIndex");
 	m_nCloseKey = BUTTON_CODE_INVALID;
-
-	memset(s_VoiceImage, 0x0, sizeof( s_VoiceImage ));
-	//memset( s_ChannelImage, 0x0, sizeof( s_ChannelImage ) ); // |-- Mirv: Voice channels
-	TrackerImage = 0;
-	m_pViewPort = pViewPort;
 
 	// initialize dialog
 	SetProportional(true);
@@ -166,31 +149,14 @@ CClientScoreBoardDialog::CClientScoreBoardDialog(IViewPort *pViewPort) : Frame( 
 	m_pPlayerList->SetVisible( false ); // hide this until we load the images in applyschemesettings
 	m_pPlayerList->AddActionSignalTarget(this);
 
-	m_HLTVSpectators = 0;
-	m_ReplaySpectators = 0;
-	
-	// update scoreboard instantly if on of these events occure
-	ListenForGameEvent( "hltv_status" );
-	ListenForGameEvent( "server_spawn" );
-
-	m_pImageList = NULL;
-
-	m_mapAvatarsToImageList.SetLessFunc( DefLessFunc( CSteamID ) );
-	m_mapAvatarsToImageList.RemoveAll();
-
 	g_pScoreboard = this;
 }
 
 //-----------------------------------------------------------------------------
 // Purpose: Constructor
 //-----------------------------------------------------------------------------
-CClientScoreBoardDialog::~CClientScoreBoardDialog()
+CFFClientScoreBoardDialog::~CFFClientScoreBoardDialog()
 {
-	if ( NULL != m_pImageList )
-	{
-		delete m_pImageList;
-		m_pImageList = NULL;
-	}
 	g_pScoreboard = NULL;
 }
 
@@ -198,7 +164,7 @@ CClientScoreBoardDialog::~CClientScoreBoardDialog()
 //-----------------------------------------------------------------------------
 // Purpose: Run the client command if needed
 //-----------------------------------------------------------------------------
-void CClientScoreBoardDialog::OnCommand( const char *command )
+void CFFClientScoreBoardDialog::OnCommand( const char *command )
 {
 	DevMsg( "command: %s\n", command );
 
@@ -214,7 +180,7 @@ void CClientScoreBoardDialog::OnCommand( const char *command )
 //-----------------------------------------------------------------------------
 // Call every frame
 //-----------------------------------------------------------------------------
-void CClientScoreBoardDialog::OnThink()
+void CFFClientScoreBoardDialog::OnThink()
 {
 	BaseClass::OnThink();
 
@@ -247,7 +213,7 @@ void CClientScoreBoardDialog::OnThink()
 //-----------------------------------------------------------------------------
 // Called by vgui panels that activate the client scoreboard
 //-----------------------------------------------------------------------------
-void CClientScoreBoardDialog::OnPollHideCode( int code )
+void CFFClientScoreBoardDialog::OnPollHideCode( int code )
 {
 	m_nCloseKey = (ButtonCode_t)code;
 }
@@ -255,7 +221,7 @@ void CClientScoreBoardDialog::OnPollHideCode( int code )
 //-----------------------------------------------------------------------------
 // Purpose: clears everything in the scoreboard and all it's state
 //-----------------------------------------------------------------------------
-void CClientScoreBoardDialog::Reset()
+void CFFClientScoreBoardDialog::Reset()
 {
 	// clear
 	m_pPlayerList->DeleteAllItems();
@@ -270,7 +236,7 @@ void CClientScoreBoardDialog::Reset()
 //-----------------------------------------------------------------------------
 // Purpose: adds all the team sections to the scoreboard
 //-----------------------------------------------------------------------------
-void CClientScoreBoardDialog::InitScoreboardSections()
+void CFFClientScoreBoardDialog::InitScoreboardSections()
 {
 	// Do this initially
 	m_hSections[ FF_TEAM_BLUE ].m_iTeam = FF_TEAM_BLUE;
@@ -284,7 +250,7 @@ void CClientScoreBoardDialog::InitScoreboardSections()
 //-----------------------------------------------------------------------------
 // Purpose: sets up screen
 //-----------------------------------------------------------------------------
-void CClientScoreBoardDialog::ApplySchemeSettings( IScheme *pScheme )
+void CFFClientScoreBoardDialog::ApplySchemeSettings( IScheme *pScheme )
 {
 	BaseClass::ApplySchemeSettings( pScheme );
 
@@ -308,16 +274,12 @@ void CClientScoreBoardDialog::ApplySchemeSettings( IScheme *pScheme )
 	// <-- Mirv: Channel images
 
 	TrackerImage = m_pImageList->AddImage( scheme( )->GetImage( "640_scoreboardtracker", true ) );
-
-	m_mapAvatarsToImageList.RemoveAll();
-
-	PostApplySchemeSettings( pScheme );
 }
 
 //-----------------------------------------------------------------------------
 // Purpose: Does dialog-specific customization after applying scheme settings.
 //-----------------------------------------------------------------------------
-void CClientScoreBoardDialog::PostApplySchemeSettings( vgui::IScheme *pScheme )
+void CFFClientScoreBoardDialog::PostApplySchemeSettings( vgui::IScheme *pScheme )
 {
 #ifndef FF	// --> Mirv: Image resizing made things a mess
 	// resize the images to our resolution
@@ -349,22 +311,22 @@ void ForceScoreboard()
 	// because it's like ~CClientScoreBoardDialog can happen in the middle of this function happening,
 	// or something weird like that...IT'S FUCKING CRAZY, SERIOUSLY, THIS CRASH WON'T GO AWAY
 	// For real though, sometimes g_pScoreboard is NULL, but it still won't return right here...SEE IT'S FUCKING CRAZY, SERIOUSLY
-	if (g_pScoreboard == NULL)
+	if ( !g_pScoreboard )
 		return;
 
 	// Force visible
-	if (g_pScoreboard != NULL && !g_pScoreboard->IsVisible())
-		g_pScoreboard->ShowPanel(true);
+	if ( g_pScoreboard && !g_pScoreboard->IsVisible() )
+		g_pScoreboard->ShowPanel( true );
 
 	// Force mouse control
-	if (g_pScoreboard != NULL && !g_pScoreboard->IsMouseInputEnabled())
-		g_pScoreboard->SetMouseInputEnabled(true);
+	if ( g_pScoreboard && !g_pScoreboard->IsMouseInputEnabled() )
+		g_pScoreboard->SetMouseInputEnabled( true );
 }
 
 //-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------
-void CClientScoreBoardDialog::ShowPanel(bool bShow)
+void CFFClientScoreBoardDialog::ShowPanel(bool bShow)
 {
 	// Catch the case where we call ShowPanel before ApplySchemeSettings, eg when
 	// going from windowed <-> fullscreen
@@ -384,8 +346,6 @@ void CClientScoreBoardDialog::ShowPanel(bool bShow)
 	// Don't let them unshow the scoreboard
 	if (Client_IsIntermission() && !bShow)
 		return;
-
-	m_pViewPort->ShowBackGround(false);
 
 	if ( bShow )
 	{
@@ -410,7 +370,7 @@ void CClientScoreBoardDialog::ShowPanel(bool bShow)
 	}
 }
 
-void CClientScoreBoardDialog::FireGameEvent( IGameEvent *event )
+void CFFClientScoreBoardDialog::FireGameEvent( IGameEvent *event )
 {
 	const char * type = event->GetName();
 
@@ -438,7 +398,7 @@ void CClientScoreBoardDialog::FireGameEvent( IGameEvent *event )
 
 }
 
-bool CClientScoreBoardDialog::NeedsUpdate( void )
+bool CFFClientScoreBoardDialog::NeedsUpdate( void )
 {
 	return (m_fNextUpdateTime < gpGlobals->curtime);	
 }
@@ -446,32 +406,11 @@ bool CClientScoreBoardDialog::NeedsUpdate( void )
 //-----------------------------------------------------------------------------
 // Purpose: Recalculate the internal scoreboard data
 //-----------------------------------------------------------------------------
-void CClientScoreBoardDialog::Update( void )
+void CFFClientScoreBoardDialog::Update( void )
 {
 	// Update the scoreboard
-	
-	
 	FillScoreBoard();
-#ifndef FF
-	// grow the scoreboard to fit all the players
-	int wide, tall;
-	m_pPlayerList->GetContentSize(wide, tall);
-	tall += GetAdditionalHeight();
-	wide = GetWide();
 
-	
-	
-		if ( m_iDesiredHeight < tall )
-		{
-			SetSize( wide, tall );
-			m_pPlayerList->SetSize( wide, tall );
-		}
-		else
-		{
-			SetSize( wide, m_iDesiredHeight );
-			m_pPlayerList->SetSize( wide, m_iDesiredHeight );
-		}
-#endif
 	m_pMapName->SetText( GetFormattedMapName() );
 
 	MoveToCenterOfScreen();
@@ -483,7 +422,7 @@ void CClientScoreBoardDialog::Update( void )
 //-----------------------------------------------------------------------------
 // Purpose: Sort all the teams
 //-----------------------------------------------------------------------------
-void CClientScoreBoardDialog::UpdateTeamInfo()
+void CFFClientScoreBoardDialog::UpdateTeamInfo()
 {
 // TODO: work out a sorting algorithm for team display for TF2
 }
@@ -491,11 +430,11 @@ void CClientScoreBoardDialog::UpdateTeamInfo()
 //-----------------------------------------------------------------------------
 // Purpose: Finds what section a team is in
 //-----------------------------------------------------------------------------
-int CClientScoreBoardDialog::FindSectionByTeam(int iTeam) const
+int CFFClientScoreBoardDialog::FindSectionByTeam( int iTeam ) const
 {
-	for (int i = 0; i < 8; i++)
+	for ( int i = 0; i < 8; i++ )
 	{
-		if (m_hSections[i].m_iTeam == iTeam)
+		if ( m_hSections[i].m_iTeam == iTeam )
 			return i;
 	}
 
@@ -505,7 +444,7 @@ int CClientScoreBoardDialog::FindSectionByTeam(int iTeam) const
 //-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------
-void CClientScoreBoardDialog::UpdatePlayerInfo()
+void CFFClientScoreBoardDialog::UpdatePlayerInfo()
 {
 	
 	int selectedRow = -1;
@@ -579,7 +518,7 @@ void CClientScoreBoardDialog::UpdatePlayerInfo()
 //-----------------------------------------------------------------------------
 // Purpose: adds the top header of the scoreboars
 //-----------------------------------------------------------------------------
-void CClientScoreBoardDialog::AddHeader()
+void CFFClientScoreBoardDialog::AddHeader()
 {
 	// We can get called back into here when teams get sorted so that's why
 	// part is commented out as the team values are already set by the sort
@@ -607,13 +546,13 @@ void CClientScoreBoardDialog::AddHeader()
 	m_hSections[ iSection ].m_iTeam = AddSection( TYPE_SPECTATORS, iSection );	// 6
 
 	iSection++;
-	m_hSections[ iSection ].m_iTeam = AddSection( TYPE_UNASSIGNED, iSection );	// 7
+	m_hSections[ iSection ].m_iTeam = AddSection( TYPE_NOTEAM, iSection );	// 7
 }
 
 //-----------------------------------------------------------------------------
 // Purpose: Adds a new section to the scoreboard (i.e the team header)
 //-----------------------------------------------------------------------------
-int CClientScoreBoardDialog::AddSection(int iType, int iSection)
+int CFFClientScoreBoardDialog::AddSection(int iType, int iSection)
 {
 
 	int iRetval = -1;
@@ -702,7 +641,7 @@ int CClientScoreBoardDialog::AddSection(int iType, int iSection)
 			m_pPlayerList->AddColumnToSection( iSection, "assists", "", 0, scheme()->GetProportionalScaledValue( ASSIST_WIDTH ) );
 			m_pPlayerList->AddColumnToSection( iSection, "ping", "", 0, scheme()->GetProportionalScaledValue( PING_WIDTH ) );
 
-			iRetval = TEAM_NOTEAM;
+			iRetval = TEAM_UNASSIGNED;
 			break;
 		}
 	}
@@ -713,7 +652,7 @@ int CClientScoreBoardDialog::AddSection(int iType, int iSection)
 //-----------------------------------------------------------------------------
 // Purpose: Update team sections to correct teams & colors
 //-----------------------------------------------------------------------------
-void CClientScoreBoardDialog::UpdateHeaders( void )
+void CFFClientScoreBoardDialog::UpdateHeaders( void )
 {
 	// Go from m_hSections[ 2 -> 6 ] (ie. the team's that can be sorted)
 	// Assumes m_hSections has been sorted properly before doing this
@@ -797,7 +736,7 @@ void CClientScoreBoardDialog::UpdateHeaders( void )
 //-----------------------------------------------------------------------------
 // Purpose: Used for sorting players
 //-----------------------------------------------------------------------------
-bool CClientScoreBoardDialog::StaticPlayerSortFunc_Score(vgui::SectionedListPanel *list, int itemID1, int itemID2)
+bool CFFClientScoreBoardDialog::StaticPlayerSortFunc_Score(vgui::SectionedListPanel *list, int itemID1, int itemID2)
 {
 	KeyValues *it1 = list->GetItemData(itemID1);
 	KeyValues *it2 = list->GetItemData(itemID2);
@@ -826,7 +765,7 @@ bool CClientScoreBoardDialog::StaticPlayerSortFunc_Score(vgui::SectionedListPane
 //-----------------------------------------------------------------------------
 // Purpose: Used for sorting players
 //-----------------------------------------------------------------------------
-bool CClientScoreBoardDialog::StaticPlayerSortFunc_Name( vgui::SectionedListPanel *list, int itemID1, int itemID2 )
+bool CFFClientScoreBoardDialog::StaticPlayerSortFunc_Name( vgui::SectionedListPanel *list, int itemID1, int itemID2 )
 {
 	KeyValues *it1 = list->GetItemData( itemID1 );
 	KeyValues *it2 = list->GetItemData( itemID2 );
@@ -847,7 +786,7 @@ bool CClientScoreBoardDialog::StaticPlayerSortFunc_Name( vgui::SectionedListPane
 //-----------------------------------------------------------------------------
 // Purpose: Adds a new row to the scoreboard, from the playerinfo structure
 //-----------------------------------------------------------------------------
-bool CClientScoreBoardDialog::GetPlayerScoreInfo(int playerIndex, KeyValues *kv)
+bool CFFClientScoreBoardDialog::GetPlayerScoreInfo(int playerIndex, KeyValues *kv)
 {
 	C_FF_PlayerResource *gr = g_FF_PR;
 
@@ -914,51 +853,9 @@ bool CClientScoreBoardDialog::GetPlayerScoreInfo(int playerIndex, KeyValues *kv)
 }
 
 //-----------------------------------------------------------------------------
-// Purpose: 
-//-----------------------------------------------------------------------------
-void CClientScoreBoardDialog::UpdatePlayerAvatar( int playerIndex, KeyValues *kv )
-{
-	// Update their avatar
-	if ( kv && ShowAvatars() && SteamFriends() && SteamUtils() )
-	{
-		player_info_t pi;
-		if ( engine->GetPlayerInfo( playerIndex, &pi ) )
-		{
-			if ( pi.friendsID )
-			{
-				CSteamID steamIDForPlayer( pi.friendsID, 1, SteamUtils()->GetConnectedUniverse(), k_EAccountTypeIndividual );
-
-				// See if we already have that avatar in our list
-				int iMapIndex = m_mapAvatarsToImageList.Find( steamIDForPlayer );
-				int iImageIndex;
-				if ( iMapIndex == m_mapAvatarsToImageList.InvalidIndex() )
-				{
-					CAvatarImage *pImage = new CAvatarImage();
-					pImage->SetAvatarSteamID( steamIDForPlayer );
-					
-					pImage->SetAvatarSize( 16, 18 );	// Deliberately non scaling
-					iImageIndex = m_pImageList->AddImage( pImage );
-
-					m_mapAvatarsToImageList.Insert( steamIDForPlayer, iImageIndex );
-				}
-				else
-				{
-					iImageIndex = m_mapAvatarsToImageList[ iMapIndex ];
-				}
-
-				kv->SetInt( "avatar", iImageIndex );
-
-				CAvatarImage *pAvIm = (CAvatarImage *)m_pImageList->GetImage( iImageIndex );
-				pAvIm->UpdateFriendStatus();
-			}
-		}
-	}
-}
-
-//-----------------------------------------------------------------------------
 // Purpose: reload the player list on the scoreboard
 //-----------------------------------------------------------------------------
-void CClientScoreBoardDialog::FillScoreBoard()
+void CFFClientScoreBoardDialog::FillScoreBoard()
 {
 	if( !g_FF_PR )
 		return;
@@ -1034,7 +931,7 @@ void CClientScoreBoardDialog::FillScoreBoard()
 //-----------------------------------------------------------------------------
 // Purpose: checks to see if we need to sort the teams
 //-----------------------------------------------------------------------------
-bool CClientScoreBoardDialog::NeedToSortTeams( void ) const
+bool CFFClientScoreBoardDialog::NeedToSortTeams( void ) const
 {
 	bool bSort = false;
 
@@ -1062,7 +959,7 @@ bool CClientScoreBoardDialog::NeedToSortTeams( void ) const
 //-----------------------------------------------------------------------------
 // Purpose: searches for the player in the scoreboard
 //-----------------------------------------------------------------------------
-int CClientScoreBoardDialog::FindItemIDForPlayerIndex(int playerIndex)
+int CFFClientScoreBoardDialog::FindItemIDForPlayerIndex(int playerIndex)
 {
 	for (int i = 0; i <= m_pPlayerList->GetHighestItemID(); i++)
 	{
@@ -1080,7 +977,7 @@ int CClientScoreBoardDialog::FindItemIDForPlayerIndex(int playerIndex)
 //-----------------------------------------------------------------------------
 // Purpose: Sets the text of a control by name
 //-----------------------------------------------------------------------------
-void CClientScoreBoardDialog::MoveLabelToFront(const char *textEntryName)
+void CFFClientScoreBoardDialog::MoveLabelToFront(const char *textEntryName)
 {
 	Label *entry = dynamic_cast<Label *>(FindChildByName(textEntryName));
 	if (entry)
@@ -1093,14 +990,14 @@ void CClientScoreBoardDialog::MoveLabelToFront(const char *textEntryName)
 // Purpose: Center the dialog on the screen.  (vgui has this method on
 //			Frame, but we're an EditablePanel, need to roll our own.)
 //-----------------------------------------------------------------------------
-void CClientScoreBoardDialog::MoveToCenterOfScreen()
+void CFFClientScoreBoardDialog::MoveToCenterOfScreen()
 {
 	int wx, wy, ww, wt;
 	surface()->GetWorkspaceBounds(wx, wy, ww, wt);
 	SetPos((ww - GetWide()) / 2, (wt - GetTall()) / 2);
 }
 
-void CClientScoreBoardDialog::OnKeyCodePressed( KeyCode code )
+void CFFClientScoreBoardDialog::OnKeyCodePressed( KeyCode code )
 {
 	if( ( m_nJumpKey != -1 ) && ( m_nJumpKey == code ) )
 	{
@@ -1112,7 +1009,7 @@ void CClientScoreBoardDialog::OnKeyCodePressed( KeyCode code )
 	}
 }
 
-int CClientScoreBoardDialog::FindPlayerIndexForItemID( int iItemID )
+int CFFClientScoreBoardDialog::FindPlayerIndexForItemID( int iItemID )
 {
 	if( m_pPlayerList->IsItemIDValid( iItemID ) ) 
 	{
@@ -1122,13 +1019,13 @@ int CClientScoreBoardDialog::FindPlayerIndexForItemID( int iItemID )
 			return kv->GetInt();
 	}
 
-    return -1;
+	return -1;
 }
 
 //-----------------------------------------------------------------------------
 // Purpose: Scroll between different block modes
 //-----------------------------------------------------------------------------
-void CClientScoreBoardDialog::OnItemSelected(KeyValues *data)
+void CFFClientScoreBoardDialog::OnItemSelected(KeyValues *data)
 {  
 	int iRowId = data->GetInt("itemID");
 	int playerIndex = FindPlayerIndexForItemID(iRowId);
@@ -1179,7 +1076,7 @@ void CClientScoreBoardDialog::OnItemSelected(KeyValues *data)
 	Update();
 }
 
-void CClientScoreBoardDialog::PaintBackground()
+void CFFClientScoreBoardDialog::PaintBackground()
 {
 	int iYPos = scheme()->GetProportionalScaledValue(32);
 
@@ -1190,7 +1087,7 @@ void CClientScoreBoardDialog::PaintBackground()
 }
 
 
-int CClientScoreBoardDialog::KeyInput(int down, int keynum, const char* pszCurrentBinding)
+int CFFClientScoreBoardDialog::KeyInput(int down, int keynum, const char* pszCurrentBinding)
 {
 	if (keynum == MOUSE_LEFT && ActivateScoreboard())
 		return 0;

@@ -11,7 +11,7 @@
 #pragma once
 #endif
 
-#include <vgui_controls/Frame.h>
+#include <vgui_controls/EditablePanel.h>
 #include <game/client/iviewport.h>
 #include "GameEventListener.h"
 
@@ -74,10 +74,10 @@ struct ScoreboardSection_s
 //-----------------------------------------------------------------------------
 // Purpose: Game ScoreBoard
 //-----------------------------------------------------------------------------
-class CClientScoreBoardDialog : public vgui::Frame, public IViewPortPanel, public CGameEventListener
+class CClientScoreBoardDialog : public vgui::EditablePanel, public IViewPortPanel, public CGameEventListener
 {
 private:
-	DECLARE_CLASS_SIMPLE( CClientScoreBoardDialog, vgui::Frame );
+	DECLARE_CLASS_SIMPLE( CClientScoreBoardDialog, vgui::EditablePanel );
 
 protected:
 // column widths at 640
@@ -191,7 +191,7 @@ private:
 	ButtonCode_t m_nJumpKey;
 
 	// methods
-	void FillScoreBoard(void);
+	void FillScoreBoard();
 	bool NeedToSortTeams(void) const;
 	int  FindSectionByTeam(int iTeam) const;
 

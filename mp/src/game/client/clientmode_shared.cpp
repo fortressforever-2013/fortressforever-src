@@ -62,10 +62,8 @@ extern ConVar replay_rendersetting_renderglow;
 #endif
 
 #if defined( TF_CLIENT_DLL )
-#include "tf_gc_client.h"
 #include "c_tf_player.h"
 #include "econ_item_description.h"
-#include "c_tf_team.h"
 #endif
 
 #include "c_ff_player.h"
@@ -263,7 +261,6 @@ static void __MsgFunc_VGUIMenu( bf_read &msg )
 		{
 			gHUD.SetScreenShotTime( gpGlobals->curtime + 1.0 ); // take a screenshot in 1 second
 		}
-
 	}
 
 	// is the server trying to show an MOTD panel? Check that it's allowed right now.
@@ -905,31 +902,6 @@ void ClientModeShared::StartMessageMode( int iMessageModeType )
 	{
 		return;
 	}
-	
-#if defined( TF_CLIENT_DLL )
-	if ( iMessageModeType == MM_SAY || iMessageModeType == MM_SAY_TEAM )
-	{
-		bool bSuspensionInMatch = GTFGCClientSystem() && GTFGCClientSystem()->BHaveChatSuspensionInCurrentMatch();
-		if ( !cl_enable_text_chat.GetBool() || bSuspensionInMatch )
-		{
-			CBaseHudChat *pHUDChat = ( CBaseHudChat * ) GET_HUDELEMENT( CHudChat );
-			if ( pHUDChat )
-			{
-				const char *pszReason = "#TF_Chat_Disabled";
-				if ( bSuspensionInMatch )
-				{
-					pszReason = "#TF_Chat_Unavailable";
-				}
-
-				char szLocalized[100];
-				g_pVGuiLocalize->ConvertUnicodeToANSI( g_pVGuiLocalize->Find( pszReason ), szLocalized, sizeof( szLocalized ) );
-				pHUDChat->ChatPrintf( 0, CHAT_FILTER_NONE, "%s ", szLocalized );
-			}
-			return;
-		}
-	}
-#endif // TF_CLIENT_DLL
-
 	if ( m_pChatElement )
 	{
 		m_pChatElement->StartMessageMode( iMessageModeType );
@@ -1298,20 +1270,8 @@ void ClientModeShared::FireGameEvent( IGameEvent *event )
 		if ( bValidTeam == true )
 		{
 			EmitSound_t et;
-			et.m_pSoundName = event->GetString( "sound" );
-			et.m_nFlags = event->GetInt( "additional_flags" );
-
-#ifdef TF_CLIENT_DLL
-			int iPlayerIndex = event->GetInt( "player" );
-			if ( iPlayerIndex > 0 )
-			{
-				CTFPlayer *pTFPlayer = ToTFPlayer( UTIL_PlayerByIndex( iPlayerIndex ) );
-				if ( pTFPlayer )
-				{
-					pTFPlayer->ClientAdjustStartSoundParams( et );
-				}
-			}
-#endif // TF_CLIENT_DLL
+			et.m_pSoundName = event->GetString("sound");
+			et.m_nFlags = event->GetInt("additional_flags");
 
 			CLocalPlayerFilter filter;
 			C_BaseEntity::EmitSound( filter, SOUND_FROM_LOCAL_PLAYER, et );
@@ -1659,6 +1619,4 @@ void ClientModeShared::DeactivateInGameVGuiContext()
 {
 	vgui::ivgui()->ActivateContext( vgui::DEFAULT_VGUI_CONTEXT );
 }
-
-
 
