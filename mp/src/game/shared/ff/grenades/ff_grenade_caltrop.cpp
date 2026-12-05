@@ -60,7 +60,7 @@ public:
 
 	virtual float		GetShakeAmplitude( void ) { return 0.0f; }	// remove the shake
 
-	virtual color32 GetColour() { color32 col = { 128, 225, 255, GREN_ALPHA_DEFAULT }; return col; }
+	virtual color32 GetColour() { color32 col = { 0, 0, 255, GREN_ALPHA_DEFAULT }; return col; }
 
 #ifdef CLIENT_DLL
 	CFFGrenadeCaltrop() {}
