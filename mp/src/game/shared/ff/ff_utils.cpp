@@ -1521,6 +1521,7 @@ int FF_PrimingDLight(const char* pszGrenadeClassName)
 		{"ff_grenade_gas",			20,  168, 20},
 		{"ff_grenade_slowfield",	255, 225, 255},
 		{"ff_grenade_flare",		255, 20,  0},
+		{"ff_grenade_caltrop",		0, 0,  255},
 	};
 
 	for (int i = 0; i < ARRAYSIZE(s_GrenadeColors); i++)
