@@ -258,7 +258,7 @@ void CFFCaltrop::CaltropTouch ( CBaseEntity *pOther )
 	{
 		if( g_pGameRules->FCanTakeDamage( pPlayer, GetOwnerEntity() ) )
 		{
-			float flDuration = 15.0f;
+			float flDuration = 2.5f;
 			float flIconDuration = flDuration;
 			float flSpeed = 0.8f;
 			if( pPlayer->LuaRunEffect( SE_LEGSHOT, this, &flDuration, &flIconDuration, &flSpeed ) )
