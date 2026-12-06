@@ -78,6 +78,24 @@ IMPLEMENT_NETWORKCLASS_ALIASED( FFGameRulesProxy, DT_FFGameRulesProxy )
 	bool g_Disable_Timelimit = false;
 #endif
 
+/*
+static CViewVectors g_FFViewVectors(
+	Vector( 0, 0, 28 ),		//VEC_VIEW (m_vView) eye position
+							
+	Vector(-16, -16, 36 ),	//VEC_HULL_MIN (m_vHullMin) hull min
+	Vector( 16,  16, 36 ),	//VEC_HULL_MAX (m_vHullMax) hull max
+												
+	Vector(-16, -16, -18 ),	//VEC_DUCK_HULL_MIN (m_vDuckHullMin) duck hull min
+	Vector( 16,  16, 18 ),	//VEC_DUCK_HULL_MAX	(m_vDuckHullMax) duck hull max
+	Vector( 0, 0, 12 ),		//VEC_DUCK_VIEW		(m_vDuckView) duck view
+												
+	Vector( -10, -10, -10 ),	//VEC_OBS_HULL_MIN	(m_vObsHullMin) observer hull min
+	Vector(  10,  10,  10 ),	//VEC_OBS_HULL_MAX	(m_vObsHullMax) observer hull max
+												
+	Vector( 0, 0, -2 )		//VEC_DEAD_VIEWHEIGHT (m_vDeadViewHeight) dead view height
+);
+*/
+
 // 0000936: Horizontal push from explosions too low
 #ifdef GAME_DLL
 	//ConVar push_multiplier("ffdev_pushmultiplier", "8.0", FCVAR_FF_FFDEV_REPLICATED);

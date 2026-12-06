@@ -243,6 +243,10 @@ public:
 	// Default primary attack for non-clip weapons
 	virtual void		PrimaryAttack();
 
+#ifdef GAME_DLL
+	int					UpdateTransmitState( void );
+#endif
+
 	// Modified to take into account different ammo amounts being fired
 	virtual void		ItemPostFrame();
 

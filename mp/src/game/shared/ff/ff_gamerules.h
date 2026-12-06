@@ -99,7 +99,6 @@ enum ApplyToFlag_e
 };
 #endif
 
-
 class CFFGameRules : public CTeamplayRules
 {
 public:
@@ -109,6 +108,9 @@ public:
 	bool ShouldCollideForTrace( int traceCollisionGroup, int targetCollisionGroup );
 
 	virtual int		PlayerRelationship(CBaseEntity *pPlayer, CBaseEntity *pTarget);
+
+	// Get the view vectors for this mod.
+	//const CViewVectors *GetViewVectors() const;
 
 	// Changed to incorporate buildables and to stop the fugly casting. 
 	// Previously, with FCanPlayerTakeDamage(), everything had to be cast down. 

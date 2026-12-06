@@ -443,14 +443,14 @@ int C_BaseViewModel::DrawOverriddenViewmodel( int flags )
 int C_BaseViewModel::GetFxBlend( void )
 {
 	// See if the local player wants to override the viewmodel's rendering
-	/*
+#ifndef FF
 	C_BasePlayer *pPlayer = C_BasePlayer::GetLocalPlayer();
 	if ( pPlayer && pPlayer->IsOverridingViewmodel() )
 	{
 		pPlayer->ComputeFxBlend();
 		return pPlayer->GetFxBlend();
 	}
-	*/
+#endif
 
 	C_BaseCombatWeapon *pWeapon = GetOwningWeapon();
 	if ( pWeapon && pWeapon->IsOverridingViewmodel() )

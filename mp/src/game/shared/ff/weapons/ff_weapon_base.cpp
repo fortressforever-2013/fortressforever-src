@@ -639,6 +639,18 @@ void CFFWeaponBase::PrimaryAttack()
 	pPlayer->ViewPunch(QAngle(-GetFFWpnData().m_flRecoilAmount * GetRecoilMultiplier(), 0, 0));
 }
 
+#ifdef GAME_DLL
+int CFFWeaponBase::UpdateTransmitState( void )
+{
+	// always transmit if you're an objective
+	if ( m_ObjectivePlayerRefs.Count() > 0 )
+		return SetTransmitState( FL_EDICT_ALWAYS );
+
+	BaseClass::UpdateTransmitState();
+	return BaseClass::UpdateTransmitState();
+}
+#endif
+
 //-----------------------------------------------------------------------------
 // Purpose: A modified ItemPostFrame to allow for different cycledecrements
 //-----------------------------------------------------------------------------

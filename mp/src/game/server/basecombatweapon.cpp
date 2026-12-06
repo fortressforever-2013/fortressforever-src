@@ -102,12 +102,6 @@ void W_Precache(void)
 //-----------------------------------------------------------------------------
 int CBaseCombatWeapon::UpdateTransmitState( void)
 {
-#ifdef FF_DLL	// --> FF
-	// always transmit if you're an objective
-	if (m_ObjectivePlayerRefs.Count() > 0)
-		return SetTransmitState(FL_EDICT_ALWAYS);
-#endif // <-- FF_DLL
-
 	// If the weapon is being carried by a CBaseCombatCharacter, let the combat character do the logic
 	// about whether or not to transmit it.
 	if ( GetOwner() )

@@ -25,7 +25,6 @@
 #include "iefx.h"
 #include "dlight.h"
 #include <imapoverview.h>
-#include "c_playerresource.h"
 #include "text_message.h"
 #include "panelmetaclassmgr.h"
 #include "c_soundscape.h"
@@ -36,6 +35,12 @@
 #include "usermessages.h"
 #include "filesystem.h"
 #include "KeyValues.h"
+#include "c_ff_player.h"
+#include "valve_minmax_off.h"
+#include <string>
+#include "valve_minmax_on.h"
+#include <ff_hud_menu.h>
+#include "clientscoreboarddialog.h"
 
 #include "ff_discordman.h"
 
@@ -157,6 +162,17 @@ void ClientModeFFNormal::Init( void )
 	ClientModeShared::Init();
 }
 
+void ClientModeFFNormal::LevelShutdown( void )
+{
+	BaseClass::LevelShutdown();
+
+	if( !engine->IsConnected() )
+	{
+		CLocalPlayerFilter filter;
+		C_BaseEntity::EmitSound( filter, SOUND_FROM_LOCAL_PLAYER, "MenuMusic.Music" );
+	}
+}
+
 //-----------------------------------------------------------------------------
 // Purpose: Capture FF Specific events
 //-----------------------------------------------------------------------------
@@ -184,4 +200,45 @@ void ClientModeFFNormal::FireGameEvent( IGameEvent *pEvent )
 	}
 
 	BaseClass::FireGameEvent( pEvent );
+}
+
+int ClientModeFFNormal::KeyInput( int down, ButtonCode_t keynum, const char *pszCurrentBinding )
+{
+	BaseClass::KeyInput( down, keynum, pszCurrentBinding );
+
+	return BaseClass::KeyInput( down, keynum, pszCurrentBinding );
+}
+
+
+extern int HudContextMenuInput( int down, int keynum, const char *pszCurrentBinding ); // |-- Mirv: For context menu
+
+// Override mouse input and use HUD context menu with it
+void HudContextMenuInput( float *x, float *y );	// |-- Mirv: Radial context menu
+
+void ClientModeFFNormal::OverrideMouseInput( float *x, float *y )
+{
+	BaseClass::OverrideMouseInput( x, y );
+
+	HudContextMenuInput( x, y );		// |-- Mirv: Feed into our menu
+}
+
+
+extern CHudContextMenu *g_pHudContextMenu;
+extern CClientScoreBoardDialog *g_pScoreboard;
+
+int ClientModeFFNormal::HudElementKeyInput( int down, ButtonCode_t keynum, const char *pszCurrentBinding )
+{
+	if ( g_pHudContextMenu )
+	{
+		if ( !g_pHudContextMenu->KeyInput( down, keynum, pszCurrentBinding ) )
+			return 0;
+	}
+
+	if ( g_pScoreboard )
+	{
+		if ( !g_pScoreboard->KeyInput( down, keynum, pszCurrentBinding ) )
+			return 0;
+	}
+
+	return BaseClass::HudElementKeyInput( down, keynum, pszCurrentBinding );
 }

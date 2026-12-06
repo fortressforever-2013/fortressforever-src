@@ -80,7 +80,7 @@ bool FX_AffectRagdolls( Vector vecOrigin, Vector vecStart, int iDamageType )
 	shotRay.Init( vecStart, vecOrigin );
 
 	CRagdollEnumerator ragdollEnum( shotRay, iDamageType );
-	::partition->EnumerateElementsAlongRay( PARTITION_CLIENT_RESPONSIVE_EDICTS, shotRay, false, &ragdollEnum );
+	partition->EnumerateElementsAlongRay( PARTITION_CLIENT_RESPONSIVE_EDICTS, shotRay, false, &ragdollEnum );
 
 	return ragdollEnum.Hit();
 }

@@ -72,8 +72,6 @@ extern ConVar replay_rendersetting_renderglow;
 #include "valve_minmax_on.h"
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
-#include <ff_hud_menu.h>
-#include "clientscoreboarddialog.h"
 
 #define ACHIEVEMENT_ANNOUNCEMENT_MIN_TIME 10
 
@@ -81,7 +79,7 @@ class CHudWeaponSelection;
 class CHudChat;
 class CHudVote;
 
-static vgui::HContext s_hVGuiContext = vgui::DEFAULT_VGUI_CONTEXT;
+static vgui::HContext s_hVGuiContext = DEFAULT_VGUI_CONTEXT;
 // Yeah, don't want this to be a cheat
 ConVar cl_drawhud( "cl_drawhud", "1", FCVAR_CLIENTDLL | FCVAR_ARCHIVE, "Enable the rendering of the hud" );
 ConVar hud_takesshots( "hud_takesshots", "0", FCVAR_CLIENTDLL | FCVAR_ARCHIVE, "Auto-save a scoreboard screenshot at the end of a map." );
@@ -506,8 +504,6 @@ bool ClientModeShared::ShouldDrawParticles( )
 	return true;
 }
 
-void HudContextMenuInput(float* x, float* y);	// |-- Mirv: Radial context menu
-
 //-----------------------------------------------------------------------------
 // Purpose: Allow weapons to override mouse input (for binoculars)
 //-----------------------------------------------------------------------------
@@ -518,8 +514,6 @@ void ClientModeShared::OverrideMouseInput( float *x, float *y )
 	{
 		pWeapon->OverrideMouseInput( x, y );
 	}
-
-	HudContextMenuInput(x, y);		// |-- Mirv: Feed into our menu
 }
 
 //-----------------------------------------------------------------------------
@@ -658,8 +652,6 @@ void ClientModeShared::ProcessInput(bool bActive)
 {
 	gHUD.ProcessInput( bActive );
 }
-
-extern int HudContextMenuInput(int down, int keynum, const char* pszCurrentBinding); // |-- Mirv: For context menu
 
 //-----------------------------------------------------------------------------
 // Purpose: We've received a keypress from the engine. Return 1 if the engine is allowed to handle it.
@@ -819,33 +811,14 @@ int ClientModeShared::HandleSpectatorKeyInput( int down, ButtonCode_t keynum, co
 	return 1;
 }
 
-extern CHudContextMenu* g_pHudContextMenu;
-extern CClientScoreBoardDialog* g_pScoreboard;
-
 //-----------------------------------------------------------------------------
 // Purpose: See if hud elements want key input. Return 0 if the key is swallowed
 //-----------------------------------------------------------------------------
 int ClientModeShared::HudElementKeyInput( int down, ButtonCode_t keynum, const char *pszCurrentBinding )
 {
-	if ( g_pHudContextMenu )
-	{
-		if ( !g_pHudContextMenu->KeyInput(down, keynum, pszCurrentBinding) )
-		{
-			return 0;
-		}
-	}
-
 	if ( m_pWeaponSelection )
 	{
 		if ( !m_pWeaponSelection->KeyInput( down, keynum, pszCurrentBinding ) )
-		{
-			return 0;
-		}
-	}
-
-	if ( g_pScoreboard )
-	{
-		if ( !g_pScoreboard->KeyInput(down, keynum, pszCurrentBinding) )
 		{
 			return 0;
 		}
@@ -931,7 +904,7 @@ void ClientModeShared::LevelInit( const char *newmap )
 	}
 
 	// Create a vgui context for all of the in-game vgui panels...
-	if ( s_hVGuiContext == vgui::DEFAULT_VGUI_CONTEXT )
+	if ( s_hVGuiContext == DEFAULT_VGUI_CONTEXT )
 	{
 		s_hVGuiContext = vgui::ivgui()->CreateContext();
 	}
@@ -953,18 +926,15 @@ void ClientModeShared::LevelShutdown( void )
 	{
 		m_pChatElement->LevelShutdown();
 	}
-	if ( s_hVGuiContext != vgui::DEFAULT_VGUI_CONTEXT )
+	if ( s_hVGuiContext != DEFAULT_VGUI_CONTEXT )
 	{
 		vgui::ivgui()->DestroyContext( s_hVGuiContext );
- 		s_hVGuiContext = vgui::DEFAULT_VGUI_CONTEXT;
+ 		s_hVGuiContext = DEFAULT_VGUI_CONTEXT;
 	}
 
 	// Reset any player explosion/shock effects
 	CLocalPlayerFilter filter;
 	enginesound->SetPlayerDSP( filter, 0, true );
-
-	if( !engine->IsConnected() )
-		C_BaseEntity::EmitSound(filter, SOUND_FROM_LOCAL_PLAYER, "MenuMusic.Music");
 }
 
 
@@ -1040,14 +1010,14 @@ class CHudChat;
 
 bool PlayerNameNotSetYet( const char *pszName )
 {
-	if ( !pszName || !pszName[0] )
-		return true;
-
-	// Don't show "unconnected" if we haven't got the players name yet
-	if ( Q_strnicmp(pszName,"unconnected",11) == 0 )
-		return true;
-	if ( Q_strnicmp(pszName,"NULLNAME",11) == 0 )
-		return true;
+	if ( pszName && pszName[0] )
+	{
+		// Don't show "unconnected" if we haven't got the players name yet
+		if ( Q_strnicmp(pszName,"unconnected",11) == 0 )
+			return true;
+		if ( Q_strnicmp(pszName,"NULLNAME",11) == 0 )
+			return true;
+	}
 
 	return false;
 }
@@ -1068,10 +1038,9 @@ void ClientModeShared::FireGameEvent( IGameEvent *event )
 		if ( !IsInCommentaryMode() )
 		{
 			wchar_t wszLocalized[100];
-			wchar_t wszPlayerName[ MAX_PLAYER_NAME_LENGTH ];
+			wchar_t wszPlayerName[MAX_PLAYER_NAME_LENGTH];
 			g_pVGuiLocalize->ConvertANSIToUnicode( event->GetString("name"), wszPlayerName, sizeof(wszPlayerName) );
 			g_pVGuiLocalize->ConstructString( wszLocalized, sizeof( wszLocalized ), g_pVGuiLocalize->Find( "#game_player_joined_game" ), 1, wszPlayerName );
-			
 
 			char szLocalized[100];
 			g_pVGuiLocalize->ConvertUnicodeToANSI( wszLocalized, szLocalized, sizeof(szLocalized) );
@@ -1214,12 +1183,10 @@ void ClientModeShared::FireGameEvent( IGameEvent *event )
 		if ( PlayerNameNotSetYet(pszOldName) )
 			return;
 
-		
-
-		wchar_t wszOldName[ MAX_PLAYER_NAME_LENGTH ];
+		wchar_t wszOldName[MAX_PLAYER_NAME_LENGTH];
 		g_pVGuiLocalize->ConvertANSIToUnicode( pszOldName, wszOldName, sizeof(wszOldName) );
 
-		wchar_t wszNewName[ MAX_PLAYER_NAME_LENGTH ];
+		wchar_t wszNewName[MAX_PLAYER_NAME_LENGTH];
 		g_pVGuiLocalize->ConvertANSIToUnicode( event->GetString( "newname" ), wszNewName, sizeof(wszNewName) );
 
 		wchar_t wszLocalized[100];
@@ -1232,7 +1199,7 @@ void ClientModeShared::FireGameEvent( IGameEvent *event )
 		hudChat->SetCustomColor( col );
 		hudChat->Printf( CHAT_FILTER_NAMECHANGE, "%s", szLocalized );
 	}
-	else if ( Q_strcmp( "teamplay_broadcast_audio", eventname ) == 0 )
+	else if (Q_strcmp( "teamplay_broadcast_audio", eventname ) == 0 )
 	{
 		int team = event->GetInt( "team" );
 
@@ -1248,7 +1215,7 @@ void ClientModeShared::FireGameEvent( IGameEvent *event )
 		{
 			CBasePlayer *pSpectatorTarget = UTIL_PlayerByIndex( GetSpectatorTarget() );
 
-			if ( pSpectatorTarget && ( GetSpectatorMode() == OBS_MODE_IN_EYE || GetSpectatorMode() == OBS_MODE_CHASE || GetSpectatorMode() == OBS_MODE_POI ) )
+			if ( pSpectatorTarget && (GetSpectatorMode() == OBS_MODE_IN_EYE || GetSpectatorMode() == OBS_MODE_CHASE || GetSpectatorMode() == OBS_MODE_POI) )
 			{
 				if ( pSpectatorTarget->GetTeamNumber() == team )
 				{
@@ -1407,57 +1374,73 @@ void ClientModeShared::FireGameEvent( IGameEvent *event )
 				}
 
 				// TODO: Update the localization strings to only have two format parameters since that's all we need.
-				locchar_t wszLocalizedString[256];
-
-				locchar_t szItemname[64] = LOCCHAR( "" );
-				locchar_t szRarity[64] = LOCCHAR( "" );
-				locchar_t szWear[64] = LOCCHAR( "" );
-				locchar_t szStrange[64] = LOCCHAR( "" );
-				locchar_t szUnusual[64] = LOCCHAR( "" );
-
-				loc_scpy_safe(
-					szItemname, 
-					CConstructLocalizedString(g_pVGuiLocalize->Find("TFUI_InvTooltip_ItemFound_Itemname"), 
-					CEconItemLocalizedFullNameGenerator(GLocalizationProvider(), pItemDefinition, iItemQuality).GetFullName() )
-				);
-
-				/*g_pVGuiLocalize->ConstructString_safe( 
-					szItemname, 
-					LOCCHAR( "%s1 " ),
+				wchar_t wszLocalizedString[256];
+				g_pVGuiLocalize->ConstructString( 
+					wszLocalizedString, 
+					sizeof( wszLocalizedString ), 
+					LOCCHAR( "%s1" ),
 					1, 
 					CEconItemLocalizedFullNameGenerator( GLocalizationProvider(), pItemDefinition, iItemQuality ).GetFullName()
-				);*/
+				);
 
 				locchar_t tempName[MAX_ITEM_NAME_LENGTH];
-				// If items have rarity
 				if ( pItemRarity )
 				{
-					// Weapon Wear
+					// grade and Wear
+					loc_scpy_safe( tempName, wszLocalizedString );
+
+					const locchar_t *loc_WearText = LOCCHAR("");
+					const char *pszTooltipText = "TFUI_InvTooltip_Rarity";
+
 					if ( !IsWearableSlot( pItemDefinition->GetDefaultLoadoutSlot() ) )
 					{
-						loc_scpy_safe(szWear, CConstructLocalizedString( g_pVGuiLocalize->Find("TFUI_InvTooltip_ItemFound_Wear"), g_pVGuiLocalize->Find(GetWearLocalizationString(flWear) ) ) );
+						loc_WearText = g_pVGuiLocalize->Find( GetWearLocalizationString( flWear ) );
+					}
+					else
+					{
+						pszTooltipText = "TFUI_InvTooltip_RarityNoWear";
 					}
 
-					// Rarity / grade
-					loc_scpy_safe(szRarity, CConstructLocalizedString(g_pVGuiLocalize->Find("TFUI_InvTooltip_ItemFound_Rarity"), g_pVGuiLocalize->Find(pItemRarity->GetLocKey() ) ) );
+					g_pVGuiLocalize->ConstructString( wszLocalizedString,
+						ARRAYSIZE( wszLocalizedString ) * sizeof( locchar_t ),
+						g_pVGuiLocalize->Find( pszTooltipText ),
+						3,
+						g_pVGuiLocalize->Find( pItemRarity->GetLocKey() ),
+						tempName,
+						loc_WearText
+					);
+
+					if ( bIsUnusual )
+					{
+						loc_scpy_safe( tempName, wszLocalizedString );
+
+						g_pVGuiLocalize->ConstructString( wszLocalizedString,
+							ARRAYSIZE( wszLocalizedString ) * sizeof( locchar_t ),
+							LOCCHAR( "%s1 %s2" ),
+							2,
+							g_pVGuiLocalize->Find( "rarity4" ),
+							tempName 
+						);
+					}
+
+					if ( bIsStrange )
+					{
+						loc_scpy_safe( tempName, wszLocalizedString );
+
+						g_pVGuiLocalize->ConstructString( wszLocalizedString,
+							ARRAYSIZE( wszLocalizedString ) * sizeof( locchar_t ),
+							LOCCHAR( "%s1 %s2" ),
+							2,
+							g_pVGuiLocalize->Find( "strange" ),
+							tempName
+						);
+					}
 				}
-
-				if ( bIsUnusual )
-				{
-					loc_scpy_safe(szUnusual, CConstructLocalizedString(g_pVGuiLocalize->Find("TFUI_InvTooltip_ItemFound_Unusual"), g_pVGuiLocalize->Find("rarity4")));
-				}
-
-				if ( bIsStrange )
-				{
-					loc_scpy_safe(szStrange, CConstructLocalizedString(g_pVGuiLocalize->Find("TFUI_InvTooltip_ItemFound_Strange"), g_pVGuiLocalize->Find("strange")));
-				}
-
-				// // Strange Unusual Item Grade 		
-				loc_scpy_safe( wszLocalizedString, CConstructLocalizedString( g_pVGuiLocalize->Find( "TFUI_InvTooltip_ItemFound" ), szStrange, szUnusual, szItemname, szRarity, szWear ) );
-
+				
 				loc_scpy_safe( tempName, wszLocalizedString );
-				g_pVGuiLocalize->ConstructString_safe(
+				g_pVGuiLocalize->ConstructString(
 					wszLocalizedString,
+					sizeof( wszLocalizedString ),
 					wszItemFound,
 					3,
 					wszPlayerName, tempName, L"" );
@@ -1617,6 +1600,6 @@ void ClientModeShared::ActivateInGameVGuiContext( vgui::Panel *pPanel )
 
 void ClientModeShared::DeactivateInGameVGuiContext()
 {
-	vgui::ivgui()->ActivateContext( vgui::DEFAULT_VGUI_CONTEXT );
+	vgui::ivgui()->ActivateContext( DEFAULT_VGUI_CONTEXT );
 }
 

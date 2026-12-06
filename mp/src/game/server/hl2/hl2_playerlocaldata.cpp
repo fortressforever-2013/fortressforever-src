@@ -55,7 +55,7 @@ END_DATADESC()
 
 CHL2PlayerLocalData::CHL2PlayerLocalData()
 {
-	m_flSuitPower = 0.0;
+	m_flSuitPower = 0.0f;
 	m_bZooming = false;
 	m_bWeaponLowered = false;
 	m_hAutoAimTarget.Set(NULL);

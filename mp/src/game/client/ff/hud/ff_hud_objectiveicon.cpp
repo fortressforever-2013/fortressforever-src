@@ -30,7 +30,7 @@ using namespace vgui;
 #include "ff_utils.h"
 #include "ff_esp_shared.h"
 #include "ff_glyph.h"
-#include "c_playerresource.h"
+#include "c_ff_playerresource.h"
 #include "ff_hud_chat.h"
 
 #define INVALID_OBJECTIVE_LOCATION -9515.2f // If you change this, also change it in ff_player.h
@@ -202,8 +202,8 @@ void CHudObjectiveIcon::Paint( void )
 		Vector vecOrigin = pPlayer->GetFeetOrigin();
 
 		Color cColor = Color( 255, 255, 255, 255 );
-		if( g_PR && ( pPlayer->GetTeamNumber() >= FF_TEAM_BLUE ) && ( pPlayer->GetTeamNumber() <= FF_TEAM_GREEN ) )
-			cColor = g_PR->GetTeamColor( pPlayer->GetTeamNumber() );
+		if( g_FF_PR && ( pPlayer->GetTeamNumber() >= FF_TEAM_BLUE ) && ( pPlayer->GetTeamNumber() <= FF_TEAM_GREEN ) )
+			cColor = g_FF_PR->GetTeamColor( pPlayer->GetTeamNumber() );
 
 		// Draw a box around the objective if it's on the player's screen
 		int iScreenX, iScreenY;

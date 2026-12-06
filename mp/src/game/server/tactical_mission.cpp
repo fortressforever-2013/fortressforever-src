@@ -122,9 +122,7 @@ bool CTacticalMissionZone::ForEachArea( IForEachNavArea &func ) const
 CTacticalMissionManager::CTacticalMissionManager( void )
 {
 	ListenForGameEvent( "round_start" );
-#ifndef FF
 	ListenForGameEvent( "teamplay_round_start" );
-#endif
 }
 
 

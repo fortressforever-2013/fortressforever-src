@@ -3872,7 +3872,7 @@ ConVar xc_crouch_debounce( "xc_crouch_debounce", "0", FCVAR_NONE );
 //-----------------------------------------------------------------------------
 void CBasePlayer::PlayerRunCommand(CUserCmd *ucmd, IMoveHelper *moveHelper)
 {
-	if (GetTeamNumber() <= TEAM_SPECTATOR)
+	if (GetTeamNumber() < FIRST_GAME_TEAM)
 		ucmd->buttons &= ~IN_USE;
 
 	m_touchedPhysObject = false;

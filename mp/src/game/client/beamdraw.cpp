@@ -916,7 +916,7 @@ void DrawSplineSegs( int noise_divisions, float *prgNoise,
 			else if ( flags & FBEAM_SHADEOUT )
 			{
 				float fadeFraction = fadeLength/length;
-				brightness = 1.0 - (fraction/fadeFraction);
+				brightness = 1.0 - (fraction/ fadeFraction);
 				if (brightness < 0)
 				{
 					brightness = 0;

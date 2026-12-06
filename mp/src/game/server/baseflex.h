@@ -222,7 +222,7 @@ private:
 
 		const flexsettinghdr_t	*m_Key;
 		int						m_nCount;
-		LocalFlexController_t	*m_Mapping;	
+		LocalFlexController_t	*m_Mapping;
 	};
 
 	static bool FlexSettingLessFunc( const FS_LocalToGlobal_t& lhs, const FS_LocalToGlobal_t& rhs );

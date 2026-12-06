@@ -34,7 +34,12 @@ public:
 	virtual void	PostRenderVGui();
 
 	virtual void	Init( void );
+	void			LevelShutdown( void );
 	virtual void	FireGameEvent( IGameEvent *pEvent );
+
+	int				KeyInput( int down, ButtonCode_t keynum, const char *pszCurrentBinding );
+	void			OverrideMouseInput( float *x, float *y );
+	int				HudElementKeyInput( int down, ButtonCode_t keynum, const char *pszCurrentBinding );
 
 };
 
