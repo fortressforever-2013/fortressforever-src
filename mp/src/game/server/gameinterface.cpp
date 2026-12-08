@@ -129,12 +129,13 @@ extern ConVar tf_mm_servermode;
 #include "replay/ireplaysystem.h"
 #endif
 
-// FF
+#ifdef FF
 #include "ff_gamerules.h"
 #include "ff_scriptman.h"
 #include "ff_luacontext.h"
 #include "ff_scheduleman.h"
 #include "ff_timerman.h"
+#endif
 
 extern IToolFrameworkServer *g_pToolFrameworkServer;
 extern IParticleSystemQuery *g_pParticleSystemQuery;
@@ -596,7 +597,7 @@ bool CServerGameDLL::DLLInit( CreateInterfaceFn appSystemFactory,
 		return false;
 	if ( (enginesound = (IEngineSound *)appSystemFactory(IENGINESOUND_SERVER_INTERFACE_VERSION, NULL)) == NULL )
 		return false;
-	if ( (partition = (ISpatialPartition *)appSystemFactory(INTERFACEVERSION_SPATIALPARTITION, NULL)) == NULL )
+	if ( (::partition = (ISpatialPartition *)appSystemFactory(INTERFACEVERSION_SPATIALPARTITION, NULL)) == NULL )
 		return false;
 	if ( (modelinfo = (IVModelInfo *)appSystemFactory(VMODELINFO_SERVER_INTERFACE_VERSION, NULL)) == NULL )
 		return false;
@@ -978,11 +979,11 @@ bool CServerGameDLL::LevelInit( const char *pMapName, char const *pMapEntities, 
 	ResetWindspeed();
 	UpdateChapterRestrictions( pMapName );
 
-	// Added: Initialize Lua stuff
+#ifdef FF	// Added: Initialize Lua stuff
 	_scheduleman.Init();
 	_timerman.Init();
 	_scriptman.LevelInit(pMapName);
-
+#endif
 	if ( IsX360() && !background && (gpGlobals->maxClients == 1) && (g_nCurrentChapterIndex >= 0) )
 	{
 		// Single player games tell xbox live what game & chapter the user is playing
@@ -1080,7 +1081,7 @@ bool CServerGameDLL::LevelInit( const char *pMapName, char const *pMapEntities, 
 	g_AIFriendliesTalkSemaphore.Release();
 	g_AIFoesTalkSemaphore.Release();
 	g_OneWayTransition = false;
-
+#ifdef FF
 	CFFLuaSC hStartup;
 	_scriptman.RunPredicates_LUA(NULL, &hStartup, "startup");
 
@@ -1099,7 +1100,7 @@ bool CServerGameDLL::LevelInit( const char *pMapName, char const *pMapEntities, 
 	//         log file. This will make it so the 'loaded' log file also has the map name.
 	UTIL_LogPrintf("Loaded map \"%s\"\n", pMapName);
 	// <--
-
+#endif
 	// clear any pending autosavedangerous
 	m_fAutoSaveDangerousTime = 0.0f;
 	m_fAutoSaveDangerousMinHealthToCommit = 0.0f;
@@ -1420,11 +1421,11 @@ void CServerGameDLL::LevelShutdown( void )
 	CSoundEnt::ShutdownSoundEnt();
 
 	gEntList.Clear();
-
+#ifdef FF
 	_scriptman.LevelShutdown();
 	_scheduleman.Shutdown();
 	_timerman.Shutdown();
-
+#endif
 	InvalidateQueryCache();
 
 	IGameSystem::LevelShutdownPostEntityAllSystems();
@@ -2808,9 +2809,9 @@ void CServerGameClients::ClientDisconnect( edict_t *pEdict )
 				gamestats->Event_PlayerDisconnected( player );
 			}
 
-			// --> FF: moved this SetMaxSpeed call below ClientDisconnected
+#ifdef FF	// --> FF: moved this SetMaxSpeed call below ClientDisconnected
 			player->SetMaxSpeed(0.0f);
-			// <-- FF: moved this SetMaxSpeed call below ClientDisconnected
+#endif		// <-- FF: moved this SetMaxSpeed call below ClientDisconnected
 		}
 
 		// Make sure all Untouch()'s are called for this client leaving

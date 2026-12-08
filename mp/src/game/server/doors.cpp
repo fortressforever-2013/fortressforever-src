@@ -516,18 +516,22 @@ void CBaseDoor::Activate( void )
 	
 	switch ( m_toggle_state )
 	{
-	/*case TS_AT_TOP:
+#ifndef FF
+	case TS_AT_TOP:
 		UpdateAreaPortals( true );
-		break;*/
+		break;
+#endif
 	case TS_AT_BOTTOM:
 		UpdateAreaPortals( false );
 		break;
+#ifdef FF
 	case TS_GOING_DOWN:
 	case TS_GOING_UP:
 	case TS_AT_TOP:
 	default:
 		UpdateAreaPortals(true);
 		break;
+#endif
 	}
 
 #ifdef HL1_DLL
@@ -896,8 +900,12 @@ void CBaseDoor::InputLock( inputdata_t &inputdata )
 // Purpose: Opens the door if it is not already open.
 //-----------------------------------------------------------------------------
 void CBaseDoor::InputOpen( inputdata_t &inputdata )
-{	// jon: if already open and being told to open, stay open...
+{
+#ifndef FF	// jon: if already open and being told to open, stay open...
+	if (m_toggle_state != TS_AT_TOP && m_toggle_state != TS_GOING_UP )
+#else
 	if (/*m_toggle_state != TS_AT_TOP && */m_toggle_state != TS_GOING_UP )
+#endif
 	{	
 		// I'm locked, can't open
 		if (m_bLocked)
@@ -983,8 +991,11 @@ int CBaseDoor::DoorActivate( )
 		// door should open
 		// play door unlock sounds
 		PlayLockSounds(this, &m_ls, FALSE, FALSE);
-		// jon: if already open and being told to open, stay open...
+#ifndef FF	// jon: if already open and being told to open, stay open...
+		if ( m_toggle_state != TS_AT_TOP && m_toggle_state != TS_GOING_UP )
+#else
 		if ( /*m_toggle_state != TS_AT_TOP &&*/ m_toggle_state != TS_GOING_UP )
+#endif
 		{
 			DoorGoUp();
 		}
@@ -1002,7 +1013,7 @@ void CBaseDoor::DoorGoUp( void )
 	edict_t	*pevActivator;
 
 	UpdateAreaPortals( true );
-
+#ifdef FF
 	// jon: if already open and being told to open, stay open...
 	if (m_toggle_state == TS_AT_TOP)
 	{
@@ -1034,7 +1045,7 @@ void CBaseDoor::DoorGoUp( void )
 		// seriously, do nothing but stay open
 		return;
 	}
-
+#endif
 	// It could be going-down, if blocked.
 	ASSERT(m_toggle_state == TS_AT_BOTTOM || m_toggle_state == TS_GOING_DOWN);
 

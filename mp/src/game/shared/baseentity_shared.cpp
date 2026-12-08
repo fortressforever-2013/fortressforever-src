@@ -2207,17 +2207,8 @@ void CBaseEntity::TraceAttack( const CTakeDamageInfo &info, const Vector &vecDir
 		
 		if ( blood != DONT_BLEED )
 		{
-#ifndef FF
 			SpawnBlood( vecOrigin, vecDir, blood, info.GetDamage() );// a little surface blood.
 			TraceBleed( info.GetDamage(), vecDir, ptr, info.GetDamageType() );
-#else		// 
-			// Fix blood showing for teammates when FF is off.
-			if (IsPlayer() && g_pGameRules->FCanTakeDamage(ToFFPlayer(this), info.GetAttacker()))
-			{
-				SpawnBlood(vecOrigin, vecDir, blood, info.GetDamage());// a little surface blood.
-				TraceBleed(info.GetDamage(), vecDir, ptr, info.GetDamageType());
-			}
-#endif
 		}
 	}
 }

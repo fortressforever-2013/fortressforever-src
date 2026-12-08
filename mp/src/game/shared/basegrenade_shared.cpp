@@ -10,18 +10,20 @@
 #include "shake.h"
 #include "engine/IEngineSound.h"
 
+#ifdef FF
 #include "ff_gamerules.h"
 #include "ff_grenade_base.h"
 #include "ff_shareddefs.h"
 #include "ff_utils.h"
+#endif
 
 #if !defined( CLIENT_DLL )
-
+	#ifdef FF_DLL
+	#include "ff_entity_system.h"
+	#endif
 #include "soundent.h"
 #include "entitylist.h"
 #include "gamestats.h"
-
-#include "ff_entity_system.h"
 
 #endif
 
@@ -33,7 +35,7 @@ extern short	g_sModelIndexWExplosion;	// (in combatweapon.cpp) holds the index f
 extern short	g_sModelIndexSmoke;			// (in combatweapon.cpp) holds the index for the smoke cloud
 extern ConVar    sk_plr_dmg_grenade;
 
-// --> Mirv: Gren optimisation
+#ifdef FF// --> Mirv: Gren optimisation
 class CRecvProxyData;
 extern void RecvProxy_LocalVelocityX(const CRecvProxyData* pData, void* pStruct, void* pOut);
 extern void RecvProxy_LocalVelocityY(const CRecvProxyData* pData, void* pStruct, void* pOut);
@@ -42,6 +44,7 @@ extern void RecvProxy_LocalVelocityZ(const CRecvProxyData* pData, void* pStruct,
 
 // Forward declare
 class CFFGrenadeBase;
+#endif
 
 #if !defined( CLIENT_DLL )
 
@@ -71,8 +74,9 @@ BEGIN_DATADESC( CBaseGrenade )
 
 END_DATADESC()
 
+#ifdef FF
 void SendProxy_CropFlagsToPlayerFlagBitsLength( const SendProp *pProp, const void *pStruct, const void *pVarData, DVariant *pOut, int iElement, int objectID);
-
+#endif
 #endif
 
 IMPLEMENT_NETWORKCLASS_ALIASED( BaseGrenade, DT_BaseGrenade )

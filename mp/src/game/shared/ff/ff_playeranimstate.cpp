@@ -86,6 +86,7 @@ protected:
 
 	int CalcFireLayerSequence(PlayerAnimEvent_t event);
 	void ComputeFireSequence(CStudioHdr *pStudioHdr);
+	bool ShouldBlendAimSequenceToIdle();
 
 	void ComputeReloadSequence(CStudioHdr *pStudioHdr);
 	int CalcReloadLayerSequence();
@@ -521,6 +522,12 @@ void CFFPlayerAnimState::DebugShowAnimState( int iStartLine )
 #endif
 }
 
+bool CFFPlayerAnimState::ShouldBlendAimSequenceToIdle()
+{
+	Activity act = GetCurrentMainSequenceActivity();
+
+	return (act == ACT_RUN || act == ACT_WALK || act == ACT_RUNTOIDLE || act == ACT_RUN_CROUCH || act == ACT_HOP); // FF: added ACT_HOP
+}
 
 void CFFPlayerAnimState::ComputeSequences( CStudioHdr *pStudioHdr )
 {

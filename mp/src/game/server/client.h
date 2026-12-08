@@ -25,7 +25,9 @@ void ClientPrecache( void );
 // Game specific precaches
 void ClientGamePrecache( void );
 const char *GetGameDescription( void );
+#ifdef FF
 void ClientKill(edict_t* pEdict);
+#endif
 void Host_Say( edict_t *pEdict, bool teamonly );
 
 enum eAllowPointServerCommand {

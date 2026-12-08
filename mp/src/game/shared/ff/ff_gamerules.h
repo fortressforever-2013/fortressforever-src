@@ -110,12 +110,13 @@ public:
 	virtual int		PlayerRelationship(CBaseEntity *pPlayer, CBaseEntity *pTarget);
 
 	// Get the view vectors for this mod.
-	//const CViewVectors *GetViewVectors() const;
+	const CViewVectors *GetViewVectors() const;
 
 	// Changed to incorporate buildables and to stop the fugly casting. 
 	// Previously, with FCanPlayerTakeDamage(), everything had to be cast down. 
 	// You can now pass players, sentries & dispensers to the function.  
-	virtual bool	FCanTakeDamage( CBaseEntity *pVictim, CBaseEntity *pAttacker);
+	bool	FCanTakeDamage( CBaseEntity *pVictim, CBaseEntity *pAttacker);
+	bool	FCanTakeDamage( CBaseEntity *pVictim, CBaseEntity *pAttacker, const CTakeDamageInfo &info ) {return TRUE;};	// can this player take damage from this attacker?
 
 	virtual bool	IsTeamplay( void ) { return false;	}
 	bool			IsIntermission();

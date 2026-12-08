@@ -103,6 +103,7 @@ void* SendProxy_OnlyToTeam( const SendProp *pProp, const void *pStruct, const vo
 }
 REGISTER_SEND_PROXY_NON_MODIFIED_POINTER( SendProxy_OnlyToTeam );
 
+#ifdef FF
 //-----------------------------------------------------------------------------
 // Purpose: Proxy that only sends data to observers of the entity
 // Input  : *pStruct - 
@@ -151,6 +152,7 @@ void* SendProxy_OnlyToObservers(const SendProp* pProp, const void* pStruct, cons
 	return NULL;
 }
 REGISTER_SEND_PROXY_NON_MODIFIED_POINTER(SendProxy_OnlyToObservers);
+#endif
 
 #define TIME_BITS 24
 

@@ -82,6 +82,7 @@
 #include "weapon_physcannon.h"
 #endif
 
+#ifdef FF_DLL
 // For the upcast in CommitSuicide
 #include "ff_player.h"
 
@@ -90,6 +91,7 @@
 
 // Forward declare
 class CFFPlayer;
+#endif
 
 ConVar autoaim_max_dist( "autoaim_max_dist", "2160" ); // 2160 = 180 feet
 ConVar autoaim_max_deflect( "autoaim_max_deflect", "0.99" );
@@ -115,20 +117,18 @@ static ConVar physicsshadowupdate_render( "physicsshadowupdate_render", "0" );
 bool IsInCommentaryMode( void );
 bool IsListeningToCommentary( void );
 
-//#if !defined( CSTRIKE_DLL )
-//ConVar cl_sidespeed( "cl_sidespeed", "450", FCVAR_REPLICATED | FCVAR_CHEAT );
-//ConVar cl_upspeed( "cl_upspeed", "320", FCVAR_REPLICATED | FCVAR_CHEAT );
-//ConVar cl_forwardspeed( "cl_forwardspeed", "450", FCVAR_REPLICATED | FCVAR_CHEAT );
-//ConVar cl_backspeed( "cl_backspeed", "450", FCVAR_REPLICATED | FCVAR_CHEAT );
-//#endif // CSTRIKE_DLL
-
+#if defined( FF_DLL )
 // YoYo178: match values from in_main.cpp to avoid the
 // "parent and child convars with different values" error
-#if !defined( CSTRIKE_DLL )
 ConVar cl_sidespeed( "cl_sidespeed", "1000", FCVAR_REPLICATED | FCVAR_CHEAT );
 ConVar cl_upspeed( "cl_upspeed", "1000", FCVAR_REPLICATED | FCVAR_CHEAT );
 ConVar cl_forwardspeed( "cl_forwardspeed", "1000", FCVAR_REPLICATED | FCVAR_CHEAT );
 ConVar cl_backspeed( "cl_backspeed", "1000", FCVAR_REPLICATED | FCVAR_CHEAT );
+#elif !defined( CSTRIKE_DLL )
+ConVar cl_sidespeed( "cl_sidespeed", "450", FCVAR_REPLICATED | FCVAR_CHEAT );
+ConVar cl_upspeed( "cl_upspeed", "320", FCVAR_REPLICATED | FCVAR_CHEAT );
+ConVar cl_forwardspeed( "cl_forwardspeed", "450", FCVAR_REPLICATED | FCVAR_CHEAT );
+ConVar cl_backspeed( "cl_backspeed", "450", FCVAR_REPLICATED | FCVAR_CHEAT );
 #endif // CSTRIKE_DLL
 
 // This is declared in the engine, too
@@ -628,7 +628,9 @@ CBasePlayer::CBasePlayer( )
 	m_PlayerInfo.SetParent( this );
 
 	ResetObserverMode();
+#ifdef FF
 	ResetFortPointsCount();
+#endif
 
 	m_surfaceProps = 0;
 	m_pSurfaceData = NULL;
@@ -647,12 +649,14 @@ CBasePlayer::CBasePlayer( )
 	m_bDuckToggled = false;
 	m_bPhysicsWasFrozen = false;
 
+#ifdef FF
 	// Mulch:
 	// -1 = just joined map/need to force spawn once team/class have been chosen
 	// 0 - x = respawn delay (like when typing "kill" in the console)
 	m_flNextSpawnDelay = -1.0f;
 
 	ResetAsisstsCount();
+#endif
 
 	// Used to mask off buttons
 	m_afButtonDisabled = 0;
@@ -717,12 +721,6 @@ void CBasePlayer::SetupVisibility( CBaseEntity *pViewEntity, unsigned char *pvs,
 
 int	CBasePlayer::UpdateTransmitState()
 {
-#ifdef FF	// --> FF
-	// always transmit if you're an objective
-	if (m_ObjectivePlayerRefs.Count() > 0)
-		return SetTransmitState(FL_EDICT_ALWAYS);
-#endif // <-- FF
-
 	// always call ShouldTransmit() for players
 	return SetTransmitState( FL_EDICT_FULLCHECK );
 }
@@ -950,7 +948,6 @@ void CBasePlayer::TraceAttack( const CTakeDamageInfo &inputInfo, const Vector &v
 			// --------------------------------------------------
 			//  If an NPC check if friendly fire is disallowed
 			// --------------------------------------------------
-#ifndef FF	// --> Mirv: All this disabled so we can impact friendlies
 			CAI_BaseNPC *pNPC = info.GetAttacker()->MyNPCPointer();
 			if ( pNPC && (pNPC->CapabilitiesGet() & bits_CAP_NO_HIT_PLAYER) && pNPC->IRelationType( this ) != D_HT )
 				return;
@@ -961,12 +958,11 @@ void CBasePlayer::TraceAttack( const CTakeDamageInfo &inputInfo, const Vector &v
 				if ( !g_pGameRules->FPlayerCanTakeDamage( this, info.GetAttacker(), info ) )
 					return;
 			}
-#endif
 		}
 
 		SetLastHitGroup( ptr->hitgroup );
 
-#ifndef FF	// --> Mirv: No location damage please
+		
 		switch ( ptr->hitgroup )
 		{
 		case HITGROUP_GENERIC:
@@ -991,7 +987,6 @@ void CBasePlayer::TraceAttack( const CTakeDamageInfo &inputInfo, const Vector &v
 		default:
 			break;
 		}
-#endif	// <-- Mirv: No location damage please
 
 #ifdef HL2_EPISODIC
 		// If this damage type makes us bleed, then do so
@@ -999,12 +994,8 @@ void CBasePlayer::TraceAttack( const CTakeDamageInfo &inputInfo, const Vector &v
 		if ( bShouldBleed )
 #endif
 		{
-			// Fix blood showing for teammates when FF is off.
-			if (g_pGameRules->FCanTakeDamage(ToFFPlayer(this), info.GetAttacker()))
-			{
-				SpawnBlood(ptr->endpos, vecDir, BloodColor(), info.GetDamage());// a little surface blood.
-				TraceBleed( info.GetDamage(), vecDir, ptr, info.GetDamageType() );
-			}
+			SpawnBlood(ptr->endpos, vecDir, BloodColor(), info.GetDamage());// a little surface blood.
+			TraceBleed( info.GetDamage(), vecDir, ptr, info.GetDamageType() );
 		}
 
 		AddMultiDamage( info, this );
@@ -1173,8 +1164,11 @@ int CBasePlayer::OnTakeDamage( const CTakeDamageInfo &inputInfo )
 		return 0;
 	// go take the damage first
 
-	
+#ifndef FF
+	if ( !g_pGameRules->FPlayerCanTakeDamage( this, info.GetAttacker(), inputInfo ) )
+#else
 	if ( !g_pGameRules->FCanTakeDamage( this, info.GetAttacker()/*, inputInfo*/ ) )
+#endif
 	{
 		// Refuse the damage
 		return 0;
@@ -1610,13 +1604,6 @@ void CBasePlayer::RemoveAllItems( bool removeSuit )
 	}
 
 	UpdateClientData();
-
-	IGameEvent* pEvent = gameeventmanager->CreateEvent("player_removeallitems");
-	if (pEvent)
-	{
-		pEvent->SetInt("userid", GetUserID());
-		gameeventmanager->FireEvent(pEvent, true);
-	}
 }
 
 bool CBasePlayer::IsDead() const
@@ -1737,8 +1724,8 @@ void CBasePlayer::Event_Killed( const CTakeDamageInfo &info )
 	}
 
 	// don't let the status bar glitch for players with <0 health.
-	// UNDONE: Check status bar in the actual display. We need to
-#ifndef FF	// allow health to go way negative for gibbing
+#ifndef FF	// UNDONE: Check status bar in the actual display. We need to
+	// allow health to go way negative for gibbing
 	if (m_iHealth < -99)
 	{
 		m_iHealth = 0;
@@ -2014,10 +2001,10 @@ void CBasePlayer::WaterMove()
 		
 		if (m_AirFinished < gpGlobals->curtime)
 		{
-			// --> Mirv: Fix the bubbly spawn start
-			if (GetTeamNumber() != TEAM_SPECTATOR && GetTeamNumber() != TEAM_UNASSIGNED)
+#ifdef FF	// --> Mirv: Fix the bubbly spawn start
+			if ( GetTeamNumber() > TEAM_SPECTATOR )
 				EmitSound( "Player.DrownStart" );
-			// <-- Mirv: Fix the bubbly spawn start
+#endif		// <-- Mirv: Fix the bubbly spawn start
 		}
 
 		m_AirFinished = gpGlobals->curtime + AIRTIME;
@@ -2139,8 +2126,9 @@ void CBasePlayer::ShowViewPortPanel( const char * name, bool bShow, KeyValues *d
 void CBasePlayer::PlayerDeathThink(void)
 {
 	float flForward;
+#ifdef FF
 	extern ConVar forcerespawn;
-
+#endif
 	SetNextThink( gpGlobals->curtime + 0.1f );
 
 	if (GetFlags() & FL_ONGROUND)
@@ -2213,21 +2201,21 @@ void CBasePlayer::PlayerDeathThink(void)
 // if the player has been dead for one second longer than allowed by forcerespawn, 
 // forcerespawn isn't on. Send the player off to an intermission camera until they 
 // choose to respawn.
-	// Bug #0000567: Dying and electing not to respawn results in the spec hud letterbox being displayed
-	/*if ( g_pGameRules->IsMultiplayer() && ( gpGlobals->curtime > (m_flDeathTime + DEATH_ANIMATION_TIME) ) && !IsObserver() )
+#ifndef FF	// Bug #0000567: Dying and electing not to respawn results in the spec hud letterbox being displayed
+	if ( g_pGameRules->IsMultiplayer() && ( gpGlobals->curtime > (m_flDeathTime + DEATH_ANIMATION_TIME) ) && !IsObserver() )
 	{
 		// go to dead camera. 
 		StartObserverMode( m_iObserverLastMode );
-	}*/
-	
+	}
+#else
 	// Bug #0000569: Choosing a team after joining the server causes you to get stuck for a few seconds
 	// Respawn now because you just changed teams/joined the server/map change etc.
 	if (m_flNextSpawnDelay == -1)
 	{
 		respawn(this, !IsObserver());
 	}
-
-	// Bug #0000578: Suiciding using /kill doesn't cause a respawn delay
+#endif
+#ifdef FF	// Bug #0000578: Suiciding using /kill doesn't cause a respawn delay
 	float fTimeDelta = m_flDeathTime + m_flNextSpawnDelay - gpGlobals->curtime;
 
 	// I changed this so that we can display messages to the player when they're dead
@@ -2253,19 +2241,25 @@ void CBasePlayer::PlayerDeathThink(void)
 		// Return so we don't allow the player a chance to respawn
 		return;
 	}
-
+#endif
 // wait for any button down,  or mp_forcerespawn is set and the respawn time is up
-	if (!fAnyButtonDown 
+	if (!fAnyButtonDown
+#ifndef FF
+		&& !( g_pGameRules->IsMultiplayer() && forcerespawn.GetInt() > 0 && (gpGlobals->curtime > (m_flDeathTime + 5))) )
+		return;
+#else
 		&& !( g_pGameRules->IsMultiplayer() && forcerespawn.GetInt() > 0 && (gpGlobals->curtime > (m_flDeathTime + 0.5f))))	// |-- Mirv: No minimum length death time
 		return;																												// 5 -> 0.5f
-
+#endif
 	m_nButtons = 0;
 	m_iRespawnFrames = 0;
 
 	//Msg( "Respawn\n");
 
 	respawn( this, !IsObserver() );// don't copy a corpse if we're in deathcam.
-	//SetNextThink( TICK_NEVER_THINK );		// |-- Mirv: Still think because respawn may not be possible
+#ifndef FF
+	SetNextThink( TICK_NEVER_THINK );	// |-- Mirv: Still think because respawn may not be possible
+#endif
 }
 
 /*
@@ -2452,14 +2446,14 @@ bool CBasePlayer::SetObserverMode(int mode )
 		//=============================================================================
 	}
 
-	// Recenter the eye angles.
+#ifdef FF	// Recenter the eye angles.
 	if (mode != OBS_MODE_DEATHCAM)
 	{
 		QAngle eyeAngles = EyeAngles();
 		eyeAngles.z = 0.f;
 		SnapEyeAngles(eyeAngles);
 	}
-
+#endif
 	CheckObserverSettings();
 
 	return true;	
@@ -2758,7 +2752,7 @@ bool CBasePlayer::SetObserverTarget(CBaseEntity *target)
 
 		JumptoPosition( tr.endpos, ang );
 	}
-
+#ifdef FF
 	// Dexter: always set our conc time to new observer. 
 	// reason is, if we switch obs mode from in eye or to a new target
 	// update conc status appropriately (remove/update).
@@ -2787,7 +2781,7 @@ bool CBasePlayer::SetObserverTarget(CBaseEntity *target)
 			pFFSelf->UnConcuss();
 		}
 	}
-	
+#endif
 	return true;
 }
 
@@ -3068,10 +3062,12 @@ void CBasePlayer::ResetFragCount()
 void CBasePlayer::IncrementFragCount( int nCount )
 {
 	m_iFrags += nCount;
+#ifdef FF
 	m_iFrags = min(m_iFrags, 9999);	// |-- Mirv: Added to placate the trepids
+#endif
 	pl.frags = m_iFrags;
 }
-
+#ifdef FF
 void CBasePlayer::ResetFortPointsCount()
 {
 	m_iFortPoints = 0;
@@ -3095,7 +3091,7 @@ void CBasePlayer::IncrementAssistsCount(int nCount)
 {
 	m_iAssists += nCount;
 }
-
+#endif
 void CBasePlayer::ResetDeathCount()
 {
 	m_iDeaths = 0;
@@ -3128,7 +3124,7 @@ void CBasePlayer::AddPoints( int score, bool bAllowNegativeScore )
 	m_iFrags += score;
 	pl.frags = m_iFrags;
 }
-
+#ifdef FF
 void CBasePlayer::AddFortPoints(int iFortpoints, const char* szDescription)
 {
 	m_iFortPoints += iFortpoints;
@@ -3150,7 +3146,7 @@ void CBasePlayer::AddFortPoints(int iFortpoints, const char* szDescription)
 	WRITE_LONG(m_iFortPoints);
 	MessageEnd();
 }
-
+#endif
 void CBasePlayer::AddPointsToTeam( int score, bool bAllowNegativeScore )
 {
 	if ( GetTeam() )
@@ -3890,8 +3886,11 @@ void CBasePlayer::PlayerRunCommand(CUserCmd *ucmd, IMoveHelper *moveHelper)
 		ucmd->forwardmove = 0;
 		ucmd->sidemove = 0;
 		ucmd->upmove = 0;
-		// Jiggles: Don't block the USE key b/c we need it for squeek's training map (but still block everything else)
+#ifdef FF	// Jiggles: Don't block the USE key b/c we need it for squeek's training map (but still block everything else)
 		ucmd->buttons &= IN_USE;
+#else
+		ucmd->buttons = 0;
+#endif
 		ucmd->impulse = 0;
 		VectorCopy ( pl.v_angle, ucmd->viewangles );
 	}
@@ -5575,7 +5574,11 @@ void CBasePlayer::CommitSuicide( const Vector &vecForce, bool bExplode /*= false
 
 	// Kill the player.
 	CTakeDamageInfo info;
+#ifdef FF
 	info.SetDamage( nHealth + 999 );
+#else
+	info.SetDamage( nHealth + 10 );
+#endif
 	info.SetAttacker( this );
 	info.SetDamageType( bExplode ? DMG_ALWAYSGIB : DMG_GENERIC );
 	info.SetDamageForce( vecForce );
@@ -6144,7 +6147,7 @@ ImpulseCommands
 
 void CBasePlayer::ImpulseCommands( )
 {
-	if (GetTeamNumber() <= TEAM_SPECTATOR)
+	if (GetTeamNumber() < FIRST_GAME_TEAM)
 		return;
 
 	trace_t	tr;
@@ -6664,6 +6667,7 @@ bool CBasePlayer::ClientCommand( const CCommand &args )
 
 		RemoveAllItems( true );
 
+#ifdef FF
 		// dexter - if a FF Player, be sure to remove buildables
 		// note: could we just remove this console command and force the player to use existing team spec/menu code?
 		CFFPlayer* pPlayer = ToFFPlayer(this);
@@ -6674,6 +6678,7 @@ bool CBasePlayer::ClientCommand( const CCommand &args )
 			pPlayer->RemoveBackpacks();
 			pPlayer->RemoveBuildables();
 		}
+#endif
 
 		ChangeTeam( TEAM_SPECTATOR );
 
@@ -6690,13 +6695,13 @@ bool CBasePlayer::ClientCommand( const CCommand &args )
 			return true;
 		}
 
-		// not spectating anyone, or no players to spectate, force free roam
+#ifdef FF	// not spectating anyone, or no players to spectate, force free roam
 		// no more getting stuck in air when spec_mode is changed while moving in free roam
 		if( GetObserverMode() == OBS_MODE_ROAMING && !GetObserverTarget() )
 		{
 			return true;
 		}
-
+#endif
 		// not allowed to change spectator modes when mp_fadetoblack is being used
 		if ( mp_fadetoblack.GetBool() )
 		{
@@ -7181,6 +7186,7 @@ void CBasePlayer::UpdateClientData( void )
 						&& ( m_nPoisonDmg > m_nPoisonRestored ) 
 						&& ( m_iHealth < 100 );
 
+#ifdef FF
 	// --> Mirv: Damage indicators too
 	if (m_DmgTake || m_DmgSave || m_bitsHUDDamage != m_bitsDamageType)
 	{
@@ -7215,6 +7221,7 @@ void CBasePlayer::UpdateClientData( void )
 		m_bitsDamageType &= DMG_TIMEBASED;
 	}
 	// <-- Mirv: Damage indicators too
+#endif
 
 	// Check if the bonus progress HUD element should be displayed
 	if ( m_iBonusChallenge == 0 && m_iBonusProgress == 0 && !( m_Local.m_iHideHUD & HIDEHUD_BONUS_PROGRESS ) )
@@ -8309,14 +8316,17 @@ void SendProxy_CropFlagsToPlayerFlagBitsLength( const SendProp *pProp, const voi
 #ifndef HL2_DLL
 		SendPropFloat		( SENDINFO_VECTORELEM(m_vecViewOffset, 0), 8, SPROP_ROUNDDOWN, -32.0, 32.0f),
 		SendPropFloat		( SENDINFO_VECTORELEM(m_vecViewOffset, 1), 8, SPROP_ROUNDDOWN, -32.0, 32.0f),
-		//SendPropFloat		( SENDINFO_VECTORELEM(m_vecViewOffset, 2), 20, SPROP_CHANGES_OFTEN,	0.0f, 256.0f),
+	#ifndef FF
+		SendPropFloat		( SENDINFO_VECTORELEM(m_vecViewOffset, 2), 20, SPROP_CHANGES_OFTEN,	0.0f, 256.0f),
+	#else
 		SendPropFloat		( SENDINFO_VECTORELEM(m_vecViewOffset, 2), 10, SPROP_CHANGES_OFTEN, -10.0f, 128.0f),	// |-- Mirv: Adjusted for TFC style bboxes
+	#endif
 #endif
 
 		SendPropFloat		( SENDINFO(m_flFriction),		8,	SPROP_ROUNDDOWN,	0.0f,	4.0f),
-
-//		SendPropArray3		( SENDINFO_ARRAY3(m_iAmmo), SendPropInt( SENDINFO_ARRAY(m_iAmmo), -1, SPROP_VARINT | SPROP_UNSIGNED ) ),
-			
+#ifndef FF
+		SendPropArray3		( SENDINFO_ARRAY3(m_iAmmo), SendPropInt( SENDINFO_ARRAY(m_iAmmo), -1, SPROP_VARINT | SPROP_UNSIGNED ) ),
+#endif
 		SendPropInt			( SENDINFO( m_fOnTarget ), 2, SPROP_UNSIGNED ),
 
 		SendPropInt			( SENDINFO( m_nTickBase ), -1, SPROP_CHANGES_OFTEN ),
@@ -8324,19 +8334,19 @@ void SendProxy_CropFlagsToPlayerFlagBitsLength( const SendProp *pProp, const voi
 
 		SendPropEHandle		( SENDINFO( m_hLastWeapon ) ),
 		SendPropEHandle		( SENDINFO( m_hGroundEntity ), SPROP_CHANGES_OFTEN ),
-
+#ifndef FF
 		// 2013-CHANGELATER
 		// NOTES: might need a review
-		/*SendPropFloat		( SENDINFO_VECTORELEM(m_vecVelocity, 0), 32, SPROP_NOSCALE|SPROP_CHANGES_OFTEN ),
+		SendPropFloat		( SENDINFO_VECTORELEM(m_vecVelocity, 0), 32, SPROP_NOSCALE|SPROP_CHANGES_OFTEN ),
 		SendPropFloat		( SENDINFO_VECTORELEM(m_vecVelocity, 1), 32, SPROP_NOSCALE|SPROP_CHANGES_OFTEN ),
-		SendPropFloat		( SENDINFO_VECTORELEM(m_vecVelocity, 2), 32, SPROP_NOSCALE|SPROP_CHANGES_OFTEN ),*/
-
+		SendPropFloat		( SENDINFO_VECTORELEM(m_vecVelocity, 2), 32, SPROP_NOSCALE|SPROP_CHANGES_OFTEN ),
+#else
 		// --> Mirv: Increase bounds
 		SendPropFloat(SENDINFO_VECTORELEM(m_vecVelocity, 0), 20, SPROP_CHANGES_OFTEN, /*-2048.0f*/ -4096.0f, /*2048.0f*/ 4096.0f),
 		SendPropFloat(SENDINFO_VECTORELEM(m_vecVelocity, 1), 20, SPROP_CHANGES_OFTEN, /*-2048.0f*/ -4096.0f, /*2048.0f*/ 4096.0f),
 		SendPropFloat(SENDINFO_VECTORELEM(m_vecVelocity, 2), 16, SPROP_CHANGES_OFTEN, /*-2048.0f*/ -4096.0f, /*2048.0f*/ 4096.0f),
 		// <-- Mirv
-
+#endif
 
 #if PREDICTION_ERROR_CHECK_LEVEL > 1 
 		SendPropVector		( SENDINFO( m_vecBaseVelocity ), -1, SPROP_COORD ),
@@ -8376,22 +8386,27 @@ void SendProxy_CropFlagsToPlayerFlagBitsLength( const SendProp *pProp, const voi
 
 		SendPropEHandle(SENDINFO(m_hVehicle)),
 		SendPropEHandle(SENDINFO(m_hUseEntity)),
-		//SendPropInt	(SENDINFO(m_iHealth), -1, SPROP_VARINT | SPROP_CHANGES_OFTEN ),
+#ifndef FF
+		SendPropInt		(SENDINFO(m_iHealth), -1, SPROP_VARINT | SPROP_CHANGES_OFTEN ),
 		// 
-		// Added by Mulch for testing
+#else	// Added by Mulch for testing
 		SendPropInt		(SENDINFO(m_iHealth), 10),
 		SendPropInt		(SENDINFO(m_iMaxHealth), 10), //AfterShock: we should work this out from class
 		SendPropInt		(SENDINFO(m_iArmor), 10),
 		SendPropInt		(SENDINFO(m_iMaxArmor), 10), //AfterShock: we should work this out from class
 
 		SendPropArray3(SENDINFO_ARRAY3(m_iAmmo), SendPropInt(SENDINFO_ARRAY(m_iAmmo), 10, SPROP_UNSIGNED), SendProxy_OnlyToObservers),
-		// Added by Mulch for testing
+#endif	// Added by Mulch for testing
 
 		SendPropInt		(SENDINFO(m_lifeState), 3, SPROP_UNSIGNED ),
 		SendPropInt		(SENDINFO(m_iBonusProgress), 15 ),
 		SendPropInt		(SENDINFO(m_iBonusChallenge), 4 ),
 		SendPropFloat	(SENDINFO(m_flMaxspeed), 12, SPROP_ROUNDDOWN, 0.0f, 2048.0f ),  // CL
+#ifndef FF
+		SendPropInt		(SENDINFO(m_fFlags), 0, SPROP_UNSIGNED|SPROP_CHANGES_OFTEN ),
+#else
 		SendPropInt		(SENDINFO(m_fFlags), PLAYER_FLAG_BITS, SPROP_UNSIGNED|SPROP_CHANGES_OFTEN, SendProxy_CropFlagsToPlayerFlagBitsLength ),
+#endif
 		SendPropInt		(SENDINFO(m_iObserverMode), 3, SPROP_UNSIGNED ),
 		SendPropEHandle	(SENDINFO(m_hObserverTarget) ),
 		SendPropInt		(SENDINFO(m_iFOV), 8, SPROP_UNSIGNED ),
@@ -9413,11 +9428,13 @@ int	CPlayerInfo::GetFragCount()
 	return m_pParent->FragCount(); 
 }
 
+#ifdef FF
 int	CPlayerInfo::GetFortPointsCount()
 {
 	Assert(m_pParent);
 	return m_pParent->FortPointsCount();
 }
+#endif
 
 int	CPlayerInfo::GetDeathCount() 
 { 

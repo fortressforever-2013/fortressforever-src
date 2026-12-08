@@ -177,6 +177,7 @@ public:
 
 	virtual void PreThink();
 	virtual void PostThink();
+	void TraceAttack( const CTakeDamageInfo &info, const Vector &vecDir, trace_t *ptr, CDmgAccumulator *pAccumulator );
 	virtual CBaseEntity *EntSelectSpawnPoint();
 			void PreForceSpawn( void );
 	virtual void Spawn();
@@ -190,6 +191,9 @@ public:
 
 	virtual void LeaveVehicle( const Vector &vecExitPoint, const QAngle &vecExitAngles );
 	virtual void UpdateOnRemove( void );
+	int UpdateTransmitState();
+	void RemoveAllItems( bool removeSuit );
+	//void RumbleEffect( unsigned char index, unsigned char rumbleData, unsigned char rumbleFlags );
 
 	// returns the name of the active weapons. returns null if there
 	// there is no active weapon

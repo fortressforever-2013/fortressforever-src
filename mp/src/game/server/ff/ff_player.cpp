@@ -737,6 +737,32 @@ void CFFPlayer::UpdateOnRemove( void )
 	BaseClass::UpdateOnRemove();
 }
 
+int CFFPlayer::UpdateTransmitState()
+{
+	// always transmit if you're an objective
+	if ( m_ObjectivePlayerRefs.Count() > 0 )
+		return SetTransmitState( FL_EDICT_ALWAYS );
+
+	return BaseClass::UpdateTransmitState();
+}
+
+void CFFPlayer::RemoveAllItems( bool removeSuit )
+{
+	BaseClass::RemoveAllItems( removeSuit );
+
+	IGameEvent *pEvent = gameeventmanager->CreateEvent( "player_removeallitems" );
+	if ( pEvent )
+	{
+		pEvent->SetInt( "userid", GetUserID() );
+		gameeventmanager->FireEvent( pEvent, true );
+	}
+}
+/*
+void CFFPlayer::RumbleEffect( unsigned char index, unsigned char rumbleData, unsigned char rumbleFlags )
+{
+	// No rumble effects!
+}
+*/
 // --------------------------------------------------------------------------------
 // Purpose: Set the spawn delay for a player. If the current delay
 //			is longer than flDelay then flDelay is ignored and
@@ -1014,6 +1040,25 @@ void CFFPlayer::PostThink()
 	else
 	{
 		m_bRequireRePressBuildable = false;
+	}
+}
+
+void CFFPlayer::TraceAttack( const CTakeDamageInfo &info, const Vector &vecDir, trace_t *ptr, CDmgAccumulator *pAccumulator )
+{
+	if ( m_takedamage )
+	{
+		CTakeDamageInfo info_modified = info;
+
+		SetLastHitGroup( ptr->hitgroup );
+
+		// Fix blood showing for teammates when FF is off.
+		if   (g_pGameRules->FCanTakeDamage( ToFFPlayer( this ), info.GetAttacker() ) )
+		{
+			SpawnBlood( ptr->endpos, vecDir, BloodColor(), info.GetDamage() );	// a little surface blood.
+			TraceBleed( info.GetDamage(), vecDir, ptr, info.GetDamageType() );
+		}
+
+		AddMultiDamage( info_modified, this );
 	}
 }
 

@@ -193,7 +193,9 @@ public:
 	virtual int			GetTeamIndex();
 	virtual void		ChangeTeam( int iTeamNum );
 	virtual int			GetFragCount();
+#ifdef FF
 	virtual int			GetFortPointsCount();
+#endif
 	virtual int			GetDeathCount();
 	virtual bool		IsConnected();
 	virtual int			GetArmorValue();
@@ -454,8 +456,11 @@ public:
 	virtual const char*		GetSceneSoundToken( void ) { return ""; }
 
 	virtual void			OnEmitFootstepSound( const CSoundParameters& params, const Vector& vecOrigin, float fVolume ) {}
-
+#ifndef FF
+	Class_T					Classify ( void );
+#else
 	Class_T					Classify ( void ) { return CLASS_PLAYER; }
+#endif
 	virtual void			SetAnimation( PLAYER_ANIM playerAnim );
 	void					SetWeaponAnimType( const char *szExtention );
 
@@ -514,7 +519,9 @@ public:
 	bool					UsingStandardWeaponsInVehicle( void );
 	
 	void					AddPoints( int score, bool bAllowNegativeScore );
-	void					AddFortPoints(int score, const char* szDescription);
+#ifdef FF
+	void					AddFortPoints( int score, const char *szDescription );
+#endif
 	void					AddPointsToTeam( int score, bool bAllowNegativeScore );
 	virtual bool			BumpWeapon( CBaseCombatWeapon *pWeapon );
 	bool					RemovePlayerItem( CBaseCombatWeapon *pItem );
@@ -670,8 +677,10 @@ public:
 	// Accessor methods
 	int		FragCount() const		{ return m_iFrags; }
 	int		DeathCount() const		{ return m_iDeaths;}
+#ifdef FF
 	int		FortPointsCount() const { return m_iFortPoints; }
 	int		AssistsCount() const	{ return m_iAssists; }
+#endif
 	bool	IsConnected() const		{ return m_iConnected != PlayerDisconnected; }
 	bool	IsDisconnecting() const	{ return m_iConnected == PlayerDisconnecting; }
 	bool	IsSuitEquipped() const	{ return m_Local.m_bWearingSuit; }
@@ -702,13 +711,13 @@ public:
 
 	void	ResetDeathCount();
 	void	IncrementDeathCount( int nCount );
-
+#ifdef FF
 	void	ResetFortPointsCount();
 	void	IncrementFortPointsCount(int nCount);
 
 	void	ResetAsisstsCount();
 	void	IncrementAssistsCount(int nCount);
-
+#endif
 	void	SetArmorValue( int value );
 	void	IncrementArmorValue( int nCount, int nMaxValue = -1 );
 
@@ -904,9 +913,9 @@ public:
 	bool					m_bPredictWeapons; //  user has client side predicted weapons
 	
 	float		GetDeathTime( void ) { return m_flDeathTime; }
-
+#ifdef FF
 	float		m_flNextSpawnDelay; // Mulch: used for kill & force spawning after spawning for first time
-
+#endif
 	void		ClearZoomOwner( void );
 
 	void		SetPreviouslyPredictedOrigin( const Vector &vecAbsOrigin );
@@ -1059,9 +1068,10 @@ private:
 
 	int						m_iFrags;
 	int						m_iDeaths;
+#ifdef FF
 	int						m_iFortPoints;
 	int						m_iAssists;
-
+#endif
 	float					m_flNextDecalTime;// next time this player can spray a decal
 
 	// Team Handling
@@ -1146,8 +1156,9 @@ private:
 
 	float					m_flOldPlayerZ;
 	float					m_flOldPlayerViewOffsetZ;
+#ifdef FF
 	bool					m_bSmoothStair;					// |-- Mirv
-
+#endif
 	bool					m_bPlayerUnderwater;
 
 	EHANDLE					m_hViewEntity;
@@ -1175,13 +1186,13 @@ protected:
 	friend class CHL2GameMovement;
 	friend class CDODGameMovement;
 	friend class CPortalGameMovement;
-	// --> billdoor: allow access to private member variables from our player movement code
+#ifdef FF	// --> billdoor: allow access to private member variables from our player movement code
 	friend class CFFGameMovement;
 	// <-- billdoor: allow access to private member variables from our player movement code
 
 	// --> Mirv: this was put in by billdoor to access the maxspeed variable
 	friend class CFFPlayer;
-	// <-- Mirv: this was put in by billdoor to access the maxspeed variable
+#endif	// <-- Mirv: this was put in by billdoor to access the maxspeed variable
 	
 	// Accessors for gamemovement
 	bool IsDucked( void ) const { return m_Local.m_bDucked; }

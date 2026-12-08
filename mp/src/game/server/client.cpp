@@ -66,6 +66,7 @@ extern bool IsInCommentaryMode( void );
 
 ConVar  *sv_cheats = NULL;
 
+#ifdef FF
 // Parse out % commands.
 // return the number of command chars used, 1 or 2
 inline int FF_ParsePercentCommand(edict_t* pEdict, const char* cCommand, char* pszText, int iDestLen)
@@ -359,6 +360,7 @@ inline int FF_ParsePercentCommand(edict_t* pEdict, const char* cCommand, char* p
 
 	return 0;
 }
+#endif
 
 #ifdef TF_DLL
 // The default value here should match the default of the convar
@@ -414,6 +416,7 @@ void ClientKill( edict_t *pEdict, const Vector &vecForce, bool bExplode = false 
 	pPlayer->CommitSuicide( vecForce, bExplode );
 }
 
+#ifdef FF
 /*
 ============
 ClientKill
@@ -427,6 +430,7 @@ void ClientKill(edict_t* pEdict)
 	CBasePlayer* pl = (CBasePlayer*)GetContainingEntity(pEdict);
 	pl->CommitSuicide();
 }
+#endif
 
 char * CheckChatText( CBasePlayer *pPlayer, char *text )
 {
@@ -515,7 +519,7 @@ void Host_Say( edict_t *pEdict, const CCommand &args, bool teamonly )
 
 	if ( !p )
 		return;
-
+#ifdef FF
 	// Parse out % commands. Doing it here so it will
 	// get sent out to clients correctly especially
 	// if the location is a resource a resource string
@@ -610,7 +614,7 @@ void Host_Say( edict_t *pEdict, const CCommand &args, bool teamonly )
 
 	if (!p)
 		return;
-
+#endif
 	if ( pEdict )
 	{
 		if ( !pPlayer->CanSpeak() )
@@ -662,9 +666,9 @@ void Host_Say( edict_t *pEdict, const CCommand &args, bool teamonly )
 	j = sizeof(text) - 2 - strlen(text);  // -2 for /n and null terminator
 	if ( (int)strlen(p) > j )
 		p[j] = 0;
-
+#ifdef FF
 	// normalize quotes
-	char* temp = p;
+	char *temp = p;
 	while (*temp != '\0')
 	{
 		if (*temp == 26)
@@ -672,7 +676,7 @@ void Host_Say( edict_t *pEdict, const CCommand &args, bool teamonly )
 
 		temp++;
 	}
-
+#endif
 	Q_strncat( text, p, sizeof( text ), COPY_ALL_CHARACTERS );
 	Q_strncat( text, "\n", sizeof( text ), COPY_ALL_CHARACTERS );
 
@@ -1058,11 +1062,11 @@ void CPointServerCommand::InputCommand( inputdata_t& inputdata )
 	if ( !inputdata.value.String()[0] )
 		return;
 
-	// deny any string that includes rcon_password
+#ifdef FF	// deny any string that includes rcon_password
 		// can't just check for the start because ' rcon_password blah' and 'dummy; rcon_password blah' are also valid
 	if (Q_stristr(inputdata.value.String(), "rcon_password"))
 		return;
-
+#endif
 	bool bAllowed = ( sAllowPointServerCommand == eAllowAlways );
 #ifdef TF_DLL
 	if ( sAllowPointServerCommand == eAllowOfficial )
@@ -1159,10 +1163,10 @@ void kill_helper( const CCommand &args, bool bExplode )
 			{
 				if ( Q_strstr( pPlayer->GetPlayerName(), args[1] ) )
 				{
-					// Bug #0000578: Suiciding using /kill doesn't cause a respawn delay
+#ifdef FF			// Bug #0000578: Suiciding using /kill doesn't cause a respawn delay
 					if (pPlayer->IsAlive())
 						pPlayer->m_flNextSpawnDelay = 5.0f;
-
+#endif
 					pPlayer->CommitSuicide( bExplode );
 				}
 			}
@@ -1173,10 +1177,10 @@ void kill_helper( const CCommand &args, bool bExplode )
 		CBasePlayer *pPlayer = UTIL_GetCommandClient();
 		if ( pPlayer )
 		{
-			// Bug #0000578: Suiciding using /kill doesn't cause a respawn delay
+#ifdef FF	// Bug #0000578: Suiciding using /kill doesn't cause a respawn delay
 			if (pPlayer->IsAlive())
 				pPlayer->m_flNextSpawnDelay = 5.0f;
-
+#endif
 			pPlayer->CommitSuicide( bExplode );
 		}
 	}
@@ -1260,8 +1264,9 @@ CON_COMMAND_F( buddha, "Toggle.  Player takes damage but won't die. (Shows red c
 	}
 }
 
-
+#ifdef FF
 #define TALK_INTERVAL 0.66 // min time between say commands from a client
+#endif
 //------------------------------------------------------------------------------
 //------------------------------------------------------------------------------
 CON_COMMAND( say, "Display player message" )
@@ -1269,7 +1274,7 @@ CON_COMMAND( say, "Display player message" )
 	CBasePlayer *pPlayer = ToBasePlayer( UTIL_GetCommandClient() ); 
 	if ( pPlayer )
 	{
-		if (( pPlayer->LastTimePlayerTalked() + TALK_INTERVAL ) < gpGlobals->curtime) 
+		if (( pPlayer->LastTimePlayerTalked() + TALK_INTERVAL ) < gpGlobals->curtime)
 		{
 			Host_Say( pPlayer->edict(), args, 0 );
 			pPlayer->NotePlayerTalked();

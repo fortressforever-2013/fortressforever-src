@@ -46,7 +46,9 @@ public:
 	DECLARE_SERVERCLASS();
 
 	virtual void SetModel( const char *szModelName );
+#ifdef FF
 	virtual void SetSkin( int iSkin ) { m_nSkin = iSkin; }
+#endif
 	virtual void Activate();
 	virtual void Spawn();
 	virtual void Precache();

@@ -499,6 +499,7 @@ CBaseEntity *CGlobalEntityList::FindEntityByClassname( CBaseEntity *pStartEntity
 	return NULL;
 }
 
+#ifdef FF
 // --> Mirv: New useful method
 //-----------------------------------------------------------------------------
 // Purpose: Iterates through the entities for ones with the same target
@@ -608,7 +609,7 @@ CBaseEntity* CGlobalEntityList::FindEntityByOwnerAndClassT(CBaseEntity* pStartEn
 	return NULL;
 }
 // <-- Mulch
-
+#endif
 
 //-----------------------------------------------------------------------------
 // Purpose: Finds an entity given a procedural name.

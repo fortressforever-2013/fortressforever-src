@@ -44,12 +44,14 @@ protected:
 	CNetworkArray( uint32, m_iAccountID, MAX_PLAYERS_ARRAY_SAFE );
 	CNetworkArray( int, m_bValid, MAX_PLAYERS_ARRAY_SAFE );
 	CNetworkArray( int, m_iUserID, MAX_PLAYERS_ARRAY_SAFE );
-	CNetworkArray( int, m_iFortPoints, MAX_PLAYERS + 1 );
-	CNetworkArray( int, m_iArmor, MAX_PLAYERS + 1 );
-	CNetworkArray( int, m_iClass, MAX_PLAYERS + 1 );	// |-- Mirv: Class info
+#ifdef FF
+	CNetworkArray( int, m_iFortPoints, MAX_PLAYERS_ARRAY_SAFE );
+	CNetworkArray( int, m_iArmor, MAX_PLAYERS_ARRAY_SAFE );
+	CNetworkArray( int, m_iClass, MAX_PLAYERS_ARRAY_SAFE );	// |-- Mirv: Class info
 
-	CNetworkArray( int, m_iAssists, MAX_PLAYERS + 1 );
+	CNetworkArray( int, m_iAssists, MAX_PLAYERS_ARRAY_SAFE );
 	CNetworkVar( bool, m_bIsIntermission );
+#endif
 		
 	int	m_nUpdateCounter;
 };

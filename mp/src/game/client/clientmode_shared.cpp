@@ -383,9 +383,7 @@ void ClientModeShared::Init()
 	m_CursorNone = vgui::dc_none;
 
 	HOOK_MESSAGE( VGUIMenu );
-#ifdef HL2MP
 	HOOK_MESSAGE( Rumble );
-#endif
 }
 
 

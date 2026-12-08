@@ -338,7 +338,7 @@ void CAI_BaseNPC::InitDefaultActivitySR(void)
 	ADD_ACTIVITY_TO_SR( ACT_FISTS_VM_IDLE );
 	ADD_ACTIVITY_TO_SR( ACT_FISTS_VM_DRAW );
 
-	// --> Mirv: Anims
+#ifdef FF	// --> Mirv: Anims
 //===========================
 // FortressForever Specific Activities
 //===========================
@@ -411,7 +411,7 @@ void CAI_BaseNPC::InitDefaultActivitySR(void)
 	ADD_ACTIVITY_TO_SR(ACT_VM_FINISHRELOAD_WITH6);
 
 	// <-- Mirv: Anims
-
+#endif
 //===========================
 // HL2 Specific Activities
 //===========================

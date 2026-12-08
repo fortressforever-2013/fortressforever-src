@@ -40,10 +40,12 @@ int SendProxyArrayLength_PlayerArray( const void *pStruct, int objectID )
 IMPLEMENT_SERVERCLASS_ST_NOBASE(CTeam, DT_Team)
 	SendPropInt( SENDINFO(m_iTeamNum), 5 ),
 	SendPropInt( SENDINFO(m_iScore), 0 ),
+#ifdef FF
 	SendPropInt(SENDINFO(m_iFortPoints), 0),
 	// Bug #0000529: Total death column doesn't work
 	SendPropInt(SENDINFO(m_iDeaths), 0), // Mulch: send deaths to client
 	SendPropFloat(SENDINFO(m_flScoreTime)), // Mulch: time team last scored
+#endif
 
 	SendPropInt( SENDINFO(m_iRoundsWon), 8 ),
 	SendPropString( SENDINFO( m_szTeamname ) ),
@@ -132,9 +134,11 @@ void CTeam::Init( const char *pName, int iNumber )
 	InitializePlayers();
 
 	m_iScore = 0;
+#ifdef FF
 	m_iFortPoints = 0;
 	m_iDeaths = 0;
 	m_flScoreTime = 0.0f;
+#endif
 
 	Q_strncpy( m_szTeamname.GetForModify(), pName, MAX_TEAM_NAME_LENGTH );
 	m_iTeamNum = iNumber;
@@ -156,6 +160,7 @@ const char *CTeam::GetName( void ) const
 	return m_szTeamname;
 }
 
+#ifdef FF
 //-----------------------------------------------------------------------------
 // Purpose: Set the team's name
 //-----------------------------------------------------------------------------
@@ -163,6 +168,7 @@ void CTeam::SetName(const char* pszName)
 {
 	Q_strncpy(m_szTeamname.GetForModify(), pszName, MAX_TEAM_NAME_LENGTH);
 }
+#endif
 
 //-----------------------------------------------------------------------------
 // Purpose: Update the player's client data
@@ -296,13 +302,17 @@ CBasePlayer *CTeam::GetPlayer( int iIndex ) const
 void CTeam::AddScore( int iScore )
 {
 	m_iScore += iScore;
+#ifdef FF
 	m_flScoreTime = gpGlobals->curtime;
+#endif
 }
 
 void CTeam::SetScore( int iScore )
 {
 	m_iScore = iScore;
+#ifdef FF
 	m_flScoreTime = gpGlobals->curtime;
+#endif
 }
 
 //-----------------------------------------------------------------------------
@@ -313,6 +323,7 @@ int CTeam::GetScore( void ) const
 	return m_iScore;
 }
 
+#ifdef FF
 //-----------------------------------------------------------------------------
 // Purpose: Add / Remove score for this team
 //-----------------------------------------------------------------------------
@@ -369,6 +380,7 @@ void CTeam::SetDeaths(int iDeaths)
 {
 	m_iDeaths = iDeaths;
 }
+#endif
 
 //-----------------------------------------------------------------------------
 // Purpose: 

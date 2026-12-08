@@ -43,7 +43,6 @@ ConVar log_verbose_interval( "log_verbose_interval", "3.0", FCVAR_GAMEDLL, "Dete
 #endif // CLIENT_DLL
 
 static CViewVectors g_DefaultViewVectors(
-#ifndef FF	// --> Mirv: Changed some of the values
 	Vector( 0, 0, 64 ),			//VEC_VIEW (m_vView)
 								
 	Vector(-16, -16, 0 ),		//VEC_HULL_MIN (m_vHullMin)
@@ -57,21 +56,6 @@ static CViewVectors g_DefaultViewVectors(
 	Vector( 10,  10,  10 ),		//VEC_OBS_HULL_MAX	(m_vObsHullMax)
 													
 	Vector( 0, 0, 14 )			//VEC_DEAD_VIEWHEIGHT (m_vDeadViewHeight)
-#else
-	Vector( 0, 0, 28 ),			// m_vView
-								
-	Vector(-16, -16, -36 ),		// m_vHullMin
-	Vector( 16,  16,  36 ),		// m_vHullMax
-													
-	Vector(-16, -16, -18 ),		// m_vDuckHullMin
-	Vector( 16,  16,  18 ),		// m_vDuckHullMax
-	Vector( 0, 0, 12 ),			// m_vDuckView		// |-- Mirv: Changed from 28
-													
-	Vector(-10, -10, -10 ),		// m_vObsHullMin
-	Vector( 10,  10,  10 ),		// m_vObsHullMax
-													
-	Vector( 0, 0, -2 )			// m_vDeadViewHeight
-#endif // <-- Mirv: Changed some of the values
 );													
 													
 

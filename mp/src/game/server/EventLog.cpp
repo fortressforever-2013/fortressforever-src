@@ -123,18 +123,21 @@ bool CEventLog::PrintPlayerEvent( IGameEvent *event )
 	else if ( !Q_strncmp( eventName, "player_death", Q_strlen("player_death") ) )
 	{
 		const int attackerid = event->GetInt("attacker" );
+#ifdef FF
 		const int assisterid = event->GetInt("killassister");
-//#ifdef HL2MP
+#endif
+#if defined( HL2MP ) || defined( FF )
 		const char *weapon = event->GetString( "weapon" );
+#endif
+#ifdef FF
 		int damagetype = event->GetInt("damagetype");
-//#endif
-		
+#endif
 		CBasePlayer *pAttacker = UTIL_PlayerByUserId( attackerid );
 		CTeam *team = pPlayer->GetTeam();
 		CTeam *attackerTeam = NULL;
-
-		CBasePlayer* pAssister = assisterid > -1 ? UTIL_PlayerByUserId(assisterid) : NULL;
-		
+#ifdef FF
+		CBasePlayer *pAssister = assisterid > -1 ? UTIL_PlayerByUserId( assisterid ) : NULL;
+#endif
 		if ( pAttacker )
 		{
 			attackerTeam = pAttacker->GetTeam();

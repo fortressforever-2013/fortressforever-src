@@ -4026,7 +4026,7 @@ bool CBaseEntity::AcceptInput( const char *szInputName, CBaseEntity *pActivator,
 						data.pCaller = pCaller;
 						data.value = Value;
 						data.nOutputID = outputID;
-
+#ifdef FF
 						(this->*pfnInput)( data );
 
 						//// pass the event to script
@@ -4034,7 +4034,7 @@ bool CBaseEntity::AcceptInput( const char *szInputName, CBaseEntity *pActivator,
 						//sc.Push(pActivator);
 						//sc.Push(pCaller);
 						//sc.CallFunction(this, szInputName);
-
+#endif
 					}
 					else if ( dmap->dataDesc[i].flags & FTYPEDESC_KEY )
 					{
@@ -4401,6 +4401,7 @@ void CBaseEntity::SetModel( const char *szModelName )
 	UTIL_SetModel( this, szModelName );
 }
 
+#ifdef FF
 void CBaseEntity::SetModel(const char* szModelName, int iSkin)
 {
 	SetModel(szModelName);
@@ -4416,6 +4417,7 @@ void CBaseEntity::PostClientMessagesSent(void)
 	// Remove nointerp flags from entity after every frame
 	RemoveEffects(EF_NOINTERP);
 }
+#endif
 
 //------------------------------------------------------------------------------
 
@@ -7207,11 +7209,13 @@ bool CLogicalEntity::KeyValue( const char *szKeyName, const char *szValue )
 	return BaseClass::KeyValue( szKeyName, szValue );
 }
 
-void CBaseEntity::PlaySound(const char* soundname)
+#ifdef FF
+void CBaseEntity::PlaySound( const char *soundname )
 {
-	CPASAttenuationFilter sndFilter(this);
-	EmitSound(sndFilter, entindex(), soundname);
+	CPASAttenuationFilter sndFilter( this );
+	EmitSound( sndFilter, entindex(), soundname );
 }
+#endif
 
 //-----------------------------------------------------------------------------
 // Purpose: Sets the entity invisible, and makes it remove itself on the next frame

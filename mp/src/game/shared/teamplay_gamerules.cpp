@@ -353,7 +353,7 @@ bool CTeamplayRules::IsTeamplay( void )
 {
 	return true;
 }
-#ifndef FF
+
 bool CTeamplayRules::FPlayerCanTakeDamage( CBasePlayer *pPlayer, CBaseEntity *pAttacker, const CTakeDamageInfo &info )
 {
 	if ( pAttacker && PlayerRelationship( pPlayer, pAttacker ) == GR_TEAMMATE && !info.IsForceFriendlyFire() )
@@ -368,7 +368,7 @@ bool CTeamplayRules::FPlayerCanTakeDamage( CBasePlayer *pPlayer, CBaseEntity *pA
 
 	return BaseClass::FPlayerCanTakeDamage( pPlayer, pAttacker, info );
 }
-#else
+#ifdef FF
 bool CTeamplayRules::FCanTakeDamage( CBaseEntity *pVictim, CBaseEntity *pAttacker, const CTakeDamageInfo &info )
 {
 	if ( pAttacker && PlayerRelationship( pVictim, pAttacker ) == GR_TEAMMATE && !info.IsForceFriendlyFire() )

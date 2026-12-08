@@ -83,9 +83,9 @@ public:
 	virtual bool ShouldSavePhysics();
 	// used to selectivly override defaults
 	void DoorTouch( CBaseEntity *pOther );
-
+#ifdef FF
 	virtual void GetGroundVelocityToApply(Vector& vecGroundVel) { vecGroundVel = GetAbsVelocity(); }		// |-- Mirv: For player prediction
-
+#endif
 	// local functions
 	int DoorActivate( );
 	void DoorGoUp( void );
