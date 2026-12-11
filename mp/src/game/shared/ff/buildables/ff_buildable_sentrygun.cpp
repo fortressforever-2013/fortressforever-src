@@ -145,12 +145,12 @@
 //ConVar sg_shoot_angle_distmult("ffdev_sg_shoot_angle_distmult", "0.008", FCVAR_FF_FFDEV_REPLICATED, "The angle required to shoot the target is multiplied by (distance to target * this)");
 //#define SG_SHOOT_ANGLE_DISTMULT sg_shoot_angle_distmult.GetFloat()
 
-//ConVar sg_health_lvl1("ffdev_sg_health_lvl1", "145", FCVAR_FF_FFDEV_REPLICATED, "Level 1 SG health");
-#define SG_HEALTH_LEVEL1 145 //sg_health_lvl1.GetInt() // 160
+//ConVar sg_health_lvl1("ffdev_sg_health_lvl1", "150", FCVAR_FF_FFDEV_REPLICATED, "Level 1 SG health");
+#define SG_HEALTH_LEVEL1 150 //sg_health_lvl1.GetInt() // 160
 //ConVar sg_health_lvl2("ffdev_sg_health_lvl2", "180", FCVAR_FF_FFDEV_REPLICATED, "Level 2 SG health");
 #define SG_HEALTH_LEVEL2 180 //sg_health_lvl2.GetInt() // 180
-//ConVar sg_health_lvl3("ffdev_sg_health_lvl3", "200", FCVAR_FF_FFDEV_REPLICATED, "Level 3 SG health");
-#define SG_HEALTH_LEVEL3 200 //sg_health_lvl3.GetInt() // 200
+//ConVar sg_health_lvl3("ffdev_sg_health_lvl3", "216", FCVAR_FF_FFDEV_REPLICATED, "Level 3 SG health");
+#define SG_HEALTH_LEVEL3 216 //sg_health_lvl3.GetInt() // 200
 
 //ConVar sg_lockontime_lvl1("ffdev_sg_lockontime_lvl1", "0.20", FCVAR_FF_FFDEV_REPLICATED, "Level 1 SG lock on time");
 #define SG_LOCKONTIME_LVL1 0.2f //sg_lockontime_lvl1.GetFloat() // 0.2f
