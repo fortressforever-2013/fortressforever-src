@@ -209,9 +209,9 @@ void CFFWeaponFlamethrower::Fire()
 	Vector vecStart = vecShootPos + vecForward * 16.0f;
 
 	// 320 is about how far the flames are drawn on the client
-	// 0.4f is the time taken to reach end of flame jet
+	// 0.12f is the time taken to reach end of flame jet
 	// EDIT: Both are 20% longer now
-	Vector vecEnd = vecStart + ( vecForward * 350.0f ) - GetAbsVelocity() * 0.4f;
+	Vector vecEnd = vecStart + ( vecForward * 350.0f ) + GetAbsVelocity() * 0.12f; // - velocity * 0.4
 
 	// Visualise trace
 	if (FLAME_SHOWTRACE)
