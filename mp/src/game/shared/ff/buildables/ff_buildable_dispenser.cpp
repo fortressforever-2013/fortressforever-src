@@ -175,7 +175,7 @@ CFFDispenser::CFFDispenser( void )
 	m_iGiveArmor	= 30;
 
 	// Health
-	m_iMaxHealth = m_iHealth = 75;
+	m_iMaxHealth = m_iHealth = 150;
 }
 
 //-----------------------------------------------------------------------------
@@ -655,8 +655,8 @@ void CFFDispenser::UpdateAmmoPercentage( void )
 //-----------------------------------------------------------------------------
 // Purpose: Flags the dispenser as sabotaged.
 //			This results in:
-//				· Reducing armour types
-//				· No more enemy warning messages
+//				Â· Reducing armour types
+//				Â· No more enemy warning messages
 //-----------------------------------------------------------------------------
 void CFFDispenser::Sabotage(CFFPlayer *pSaboteur)
 {
