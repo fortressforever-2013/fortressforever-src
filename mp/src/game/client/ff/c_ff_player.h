@@ -182,6 +182,7 @@ public:
 	virtual int	DrawOverriddenViewmodel(C_BaseViewModel* pViewmodel, int flags) { return pViewmodel ? pViewmodel->DrawOverriddenViewmodel(flags) : 0; }
 	virtual const QAngle& GetRenderAngles(void);
 	virtual void PlayerUse(void);
+	float GetMinFOV() const;
 
 	virtual RenderGroup_t GetRenderGroup();
 

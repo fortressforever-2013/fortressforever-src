@@ -99,7 +99,7 @@ protected:
 	void			WaterJump( void );
 
 	// Handles both ground friction and water friction
-	virtual void			Friction( void );
+	void			Friction( void );
 
 	virtual void	AirAccelerate( Vector& wishdir, float wishspeed, float accel );
 
@@ -151,7 +151,7 @@ protected:
 	void			AddGravity( void );
 
 	// Handle movement in noclip mode.
-	virtual void			FullNoClipMove( float factor, float maxacceleration ); 	// |-- Mirv: Made virtual
+	void			FullNoClipMove( float factor, float maxacceleration );
 
 	// Returns true if he started a jump (ie: should he play the jump animation)?
 	virtual bool	CheckJumpButton( void );	// Overridden by each game.
@@ -181,7 +181,10 @@ protected:
 	virtual float	LadderLateralMultiplier( void ) const { return 1.0f; }
 
 	// See if the player has a bogus velocity value.
-	virtual void			CheckVelocity( void );
+#ifdef FF
+	virtual
+#endif
+	void			CheckVelocity( void );
 
 	// Does not change the entities velocity at all
 	void			PushEntity( Vector& push, trace_t *pTrace );

@@ -83,10 +83,8 @@ bool g_bMovementOptimizations = true;
 #define CHECK_LADDER_TICK_INTERVAL		( (int)( CHECK_LADDER_INTERVAL / TICK_INTERVAL ) )
 
 #define	NUM_CROUCH_HINTS	3
-#ifdef FF
-static ConVar sv_sharkingfriction("sv_sharkingfriction", "1", FCVAR_REPLICATED | FCVAR_CHEAT);
-#define SV_SHARKINGFRICTION sv_sharkingfriction.GetFloat()
 
+#ifdef FF
 //static ConVar ffdev_headcrush_damage("ffdev_headcrush_damage", "108", FCVAR_FF_FFDEV_REPLICATED, "Straight headcrush damage; not used if usefalldamage is on");
 #define HEADCRUSH_DAMAGE 108.0f
 //static ConVar ffdev_headcrush_usefalldamage("ffdev_headcrush_usefalldamage", "4.0", FCVAR_FF_FFDEV_REPLICATED, "0 = off, > 0 means take FALLDAMAGE * val damage");
@@ -1436,16 +1434,9 @@ void CGameMovement::WaterMove( void )
 	//
 	for (i=0 ; i<3 ; i++)
 	{
-#ifndef FF
 		wishvel[i] = forward[i]*mv->m_flForwardMove + right[i]*mv->m_flSideMove;
-#else
-		// Bug #0000964: +moveup/+movedown don't work
-		// Hey, get some up velocity wishing going on to buddy! Don't forget about us +moveup/+movedown users!
-		//wishvel[i] = forward[i]*mv->m_flForwardMove + right[i]*mv->m_flSideMove;
-		wishvel[i] = forward[i] * mv->m_flForwardMove + right[i] * mv->m_flSideMove + up[i] * mv->m_flUpMove;
-#endif
 	}
-#ifndef FF
+
 	// if we have the jump key down, move us up as well
 	if (mv->m_nButtons & IN_JUMP)
 	{
@@ -1462,57 +1453,19 @@ void CGameMovement::WaterMove( void )
 		float upwardMovememnt = mv->m_flForwardMove * forward.z * 2;
 		upwardMovememnt = clamp( upwardMovememnt, 0.f, mv->m_flClientMaxSpeed );
 		wishvel[2] += mv->m_flUpMove + upwardMovememnt;
-#else
-	bool bIsSharking = false;
-	// --> Mirv: Sharking fix
-	// if we have the jump key down, move us up as well
-	if (mv->m_nButtons & IN_JUMP)
-	{
-		//wishvel[2] += mv->m_flClientMaxSpeed;
-		mv->m_vecVelocity[2] = 100.0f;
-		bIsSharking = true;
-	}
-	// <-- Mirv: Trimping fix
-
-	// Sinking after no other movement occurs
-	if (!mv->m_flForwardMove && !mv->m_flSideMove && !mv->m_flUpMove && player->GetGroundEntity() == NULL)	// |-- Mirv: But only when not on ground, to fix #0000432: Standing underwater on a slope causes player to slip
-	{
-		wishvel[2] -= 60;		// drift towards bottom
-	}
-	else  // Go straight up by upmove amount.
-	{
-		// --> Mirv: No lets not do this (trackerid: 0000945)
-		// exaggerate upward movement along forward as well
-		/*float upwardMovememnt = mv->m_flForwardMove * forward.z * 2;
-		upwardMovememnt = clamp( upwardMovememnt, 0.f, mv->m_flClientMaxSpeed );
-		wishvel[2] += mv->m_flUpMove + upwardMovememnt;*/
-		// <--
-#endif
 	}
 
 	// Copy it over and determine speed
 	VectorCopy (wishvel, wishdir);
 	wishspeed = VectorNormalize(wishdir);
-#ifndef FF
+
 	// Cap speed.
 	if (wishspeed > mv->m_flMaxSpeed)
 	{
 		VectorScale (wishvel, mv->m_flMaxSpeed/wishspeed, wishvel);
 		wishspeed = mv->m_flMaxSpeed;
 	}
-#else	// --> Jon: cap swimming speed if cloaked
-	float flMaxSpeed = mv->m_flMaxSpeed;
-	if (ToFFPlayer(player)->IsCloaked())
-		flMaxSpeed = SPY_MAXCLOAKSPEED;
 
-	// Cap speed.
-	if (wishspeed > flMaxSpeed)
-	{
-		VectorScale(wishvel, flMaxSpeed / wishspeed, wishvel);
-		wishspeed = flMaxSpeed;
-	}
-	// <--
-#endif
 	// Slow us down a bit.
 	wishspeed *= 0.8;
 	
@@ -1521,14 +1474,7 @@ void CGameMovement::WaterMove( void )
 	speed = VectorNormalize(temp);
 	if (speed)
 	{
-#ifndef FF
 		newspeed = speed - gpGlobals->frametime * speed * sv_friction.GetFloat() * player->m_surfaceFriction;
-#else
-		if (!bIsSharking)
-			newspeed = speed - gpGlobals->frametime * speed * /*sv_friction.GetFloat()*/ 4.0f * /*player->m_surfaceFriction*/ 1.0f;	// |-- Mirv: More TFC Feeling (tm) friction
-		else
-			newspeed = speed - gpGlobals->frametime * speed * SV_SHARKINGFRICTION * /*player->m_surfaceFriction*/ 1.0f;
-#endif
 		if (newspeed < 0.1f)
 		{
 			newspeed = 0;
@@ -1548,11 +1494,7 @@ void CGameMovement::WaterMove( void )
 		if (addspeed > 0)
 		{
 			VectorNormalize(wishvel);
-#ifndef FF
 			accelspeed = sv_accelerate.GetFloat() * wishspeed * gpGlobals->frametime * player->m_surfaceFriction;
-#else
-			accelspeed = sv_accelerate.GetFloat() * wishspeed * gpGlobals->frametime * /*player->m_surfaceFriction*/ 1.0f;	// |-- Mirv: More TFC Feeling (tm) friction
-#endif
 			if (accelspeed > addspeed)
 			{
 				accelspeed = addspeed;
@@ -1700,16 +1642,7 @@ void CGameMovement::StepMove( Vector &vecDestination, trace_t &trace )
 	{
 		// copy z value from slide move
 		mv->m_vecVelocity.z = vecDownVel.z;
-
-#ifdef FF // --> Mirv:
-		// If we have stepped up far enough then flag for smoothstairs
-		float flDistance = vecUpPos.z - vecPos.z;
-		if (flDistance >= 8.0f)
-		{
-			player->m_bSmoothStair = true;
 		}
-#endif	// <-- Mirv
-	}
 	
 	float flStepDist = mv->GetAbsOrigin().z - vecPos.z;
 	if ( flStepDist > 0 )
@@ -1745,13 +1678,7 @@ void CGameMovement::Friction( void )
 	// apply ground friction
 	if (player->GetGroundEntity() != NULL)  // On an entity that is the ground
 	{
-#ifndef FF
 		friction = sv_friction.GetFloat() * player->m_surfaceFriction;
-#else
-		friction = sv_friction.GetFloat();
-
-		friction *= /*player->m_surfaceFriction*/ 1.0f;	// |-- Mirv: More TFC Feeling (tm) friction
-#endif
 
 		// Bleed off some speed, but if we have less than the bleed
 		//  threshold, bleed the threshold amount.
@@ -2445,7 +2372,7 @@ void CGameMovement::FullNoClipMove( float factor, float maxacceleration )
 		// Bleed off some speed, but if we have less than the bleed
 		//  threshhold, bleed the theshold amount.
 		float control = (spd < maxspeed/4.0) ? maxspeed/4.0 : spd;
-#ifndef FF		
+#ifndef FF
 		float friction = sv_friction.GetFloat() * player->m_surfaceFriction;
 #else
 		float friction = sv_friction.GetFloat() * /*player->m_surfaceFriction*/ 1.0f;	// |-- Mirv: More TFC Feeling (tm) friction
@@ -4092,15 +4019,6 @@ void CGameMovement::CategorizePosition( void )
 //-----------------------------------------------------------------------------
 void CGameMovement::CheckFalling( void )
 {
-#ifdef FF
-	CFFPlayer* pPlayer = ToFFPlayer(player);
-
-	// Jiggles: To stop players from double jumping off other players
-	if (player->GetGroundEntity() && player->GetGroundEntity()->IsPlayer())
-		pPlayer->m_bCanDoubleJump = false;
-	else
-		pPlayer->m_bCanDoubleJump = true;
-#endif
 	// this function really deals with landing, not falling, so early out otherwise
 	if ( player->GetGroundEntity() == NULL || player->m_Local.m_flFallVelocity <= 0 )
 		return;
@@ -4219,7 +4137,7 @@ void CGameMovement::PlayerRoughLandingEffects( float fvol )
 #ifdef FF
 		if (fvol == 1.0f)
 		{
-#ifdef GAME_DLL
+	#ifdef GAME_DLL
 			if (player->GetGroundEntity() && player->GetGroundEntity()->IsPlayer())
 			{
 				CFFPlayer* pCrushedPlayer = ToFFPlayer(player->GetGroundEntity());
@@ -4245,7 +4163,7 @@ void CGameMovement::PlayerRoughLandingEffects( float fvol )
 					pCrushedPlayer->TakeDamage(info);
 				}
 			}
-#endif
+	#endif
 		}
 #endif
 #if !defined( CLIENT_DLL )
@@ -4739,7 +4657,6 @@ void CGameMovement::Duck( void )
 	}
 }
 
-
 #ifdef FF
 //-----------------------------------------------------------------------------
 // Purpose: Movement while building in Fortress Forever
@@ -4749,6 +4666,7 @@ void CGameMovement::FullBuildMove(void)
 	// Do nothing, super class does the work.
 }
 #endif
+
 //-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------

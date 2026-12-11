@@ -438,6 +438,7 @@ void CTextWindow::OnKeyCodePressed( vgui::KeyCode code )
 		return;
 	}
 
+#ifdef FF
 	// Show the scoreboard over this if needed
 	if (gameuifuncs->GetButtonCodeForBind("showscores") == code)
 		gViewPortInterface->ShowPanel(PANEL_SCOREBOARD, true);
@@ -447,6 +448,7 @@ void CTextWindow::OnKeyCodePressed( vgui::KeyCode code )
 	if (gameuifuncs->GetButtonCodeForBind("serverinfo") == code ||
 		gameuifuncs->GetButtonCodeForBind("cancelselect") == code)
 		gViewPortInterface->ShowPanel(this, false);
+#endif
 
 	BaseClass::OnKeyCodePressed(code);
 }

@@ -1392,6 +1392,7 @@ void CBaseEntity::StopSound( int iEntIndex, int iChannel, const char *pSample )
 	g_SoundEmitterSystem.StopSound( iEntIndex, iChannel, pSample );
 }
 
+#ifdef FF
 // Jon: so we can stop sounds in a specific channel that's different from what the script defines
 void CBaseEntity::StopSoundInChannel(const char* soundname, HSOUNDSCRIPTHANDLE& handle, const int channel)
 {
@@ -1412,6 +1413,7 @@ void CBaseEntity::StopSoundInChannel(int iEntIndex, const char* soundname, const
 {
 	g_SoundEmitterSystem.StopSoundInChannel(iEntIndex, soundname, channel);
 }
+#endif
 
 soundlevel_t CBaseEntity::LookupSoundLevel( const char *soundname )
 {

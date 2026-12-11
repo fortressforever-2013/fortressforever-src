@@ -2141,6 +2141,11 @@ int C_FFPlayer::DrawModel(int flags)
 	return BaseClass::DrawModel(flags);
 }
 
+float C_FFPlayer::GetMinFOV() const
+{
+	return 20;	// |-- Mirv: BUG #0000040: Sniper Rifle & Radio Tag zoom sensitivity is not consistent with other HL2 stuff
+}
+
 // Handy function to get the midpoint angle between two angles
 float MidAngle(float target, float value, float amount)
 {

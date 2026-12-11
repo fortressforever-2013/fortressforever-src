@@ -29,6 +29,8 @@
 	#include "ff_player.h"
 #endif
 
+static ConVar sv_sharkingfriction("sv_sharkingfriction", "1", FCVAR_REPLICATED | FCVAR_CHEAT);
+
 // When changing jump height, recalculate the FF_MUL_CONSTANT!!!
 #define FF_JUMP_HEIGHT 27.5f // Modified by Mulch 10/20/2005 so we could jump on 63 but not 64 unit high stuff
 #define FF_MUL_CONSTANT 209.76177f //sqrt(2.0f * 800.0f * FF_JUMP_HEIGHT);
@@ -82,12 +84,14 @@ public:
 	virtual bool CanAccelerate();
 	virtual void CheckVelocity( void );
 	virtual void CategorizePosition( void );
+	void WaterMove( void );
+	void CheckFalling( void );
 
 	// CFFGameMovement
-	virtual void FullBuildMove( void );	
+	void FullBuildMove( void );	
 	virtual void WalkMove();
 	virtual void AirMove();
-	virtual void Friction();
+	void Friction();
 	bool IsRampSliding( CFFPlayer *pPlayer );
 
 	CFFGameMovement() {};
@@ -479,6 +483,178 @@ void CFFGameMovement::CategorizePosition()
 		pFFPlayer->m_flMancannonTime = 0.0f;
 	}
 #endif
+}
+
+void CFFGameMovement::WaterMove( void )
+{
+	int		i;
+	Vector	wishvel;
+	float	wishspeed;
+	Vector	wishdir;
+	Vector	start, dest;
+	Vector  temp;
+	trace_t	pm;
+	float speed, newspeed, addspeed, accelspeed;
+	Vector forward, right, up;
+
+	AngleVectors (mv->m_vecViewAngles, &forward, &right, &up);  // Determine movement angles
+
+	//
+	// user intentions
+	//
+	for (i=0 ; i<3 ; i++)
+	{
+		// Bug #0000964: +moveup/+movedown don't work
+		// Hey, get some up velocity wishing going on to buddy! Don't forget about us +moveup/+movedown users!
+		wishvel[i] = forward[i] * mv->m_flForwardMove + right[i] * mv->m_flSideMove + up[i] * mv->m_flUpMove;
+	}
+
+	bool bIsSharking = false;
+	// --> Mirv: Sharking fix
+	// if we have the jump key down, move us up as well
+	if (mv->m_nButtons & IN_JUMP)
+	{
+		//wishvel[2] += mv->m_flClientMaxSpeed;
+		mv->m_vecVelocity[2] = 100.0f;
+		bIsSharking = true;
+	}
+	// <-- Mirv: Trimping fix
+
+	// Sinking after no other movement occurs
+	if (!mv->m_flForwardMove && !mv->m_flSideMove && !mv->m_flUpMove && player->GetGroundEntity() == NULL)	// |-- Mirv: But only when not on ground, to fix #0000432: Standing underwater on a slope causes player to slip
+	{
+		wishvel[2] -= 60;		// drift towards bottom
+	}
+	else  // Go straight up by upmove amount.
+	{
+		// --> Mirv: No lets not do this (trackerid: 0000945)
+		// exaggerate upward movement along forward as well
+		/*float upwardMovememnt = mv->m_flForwardMove * forward.z * 2;
+		upwardMovememnt = clamp( upwardMovememnt, 0.f, mv->m_flClientMaxSpeed );
+		wishvel[2] += mv->m_flUpMove + upwardMovememnt;*/
+		// <--
+	}
+
+	// Copy it over and determine speed
+	VectorCopy (wishvel, wishdir);
+	wishspeed = VectorNormalize(wishdir);
+
+	// --> Jon: cap swimming speed if cloaked
+	float flMaxSpeed = mv->m_flMaxSpeed;
+	if (ToFFPlayer(player)->IsCloaked())
+		flMaxSpeed = SPY_MAXCLOAKSPEED;
+
+	// Cap speed.
+	if (wishspeed > flMaxSpeed)
+	{
+		VectorScale(wishvel, flMaxSpeed / wishspeed, wishvel);
+		wishspeed = flMaxSpeed;
+	}
+	// <--
+
+	// Slow us down a bit.
+	wishspeed *= 0.8;
+
+	// Water friction
+	VectorCopy(mv->m_vecVelocity, temp);
+	speed = VectorNormalize(temp);
+	if (speed)
+	{
+		if (!bIsSharking)
+			newspeed = speed - gpGlobals->frametime * speed * /*sv_friction.GetFloat()*/ 4.0f * /*player->m_surfaceFriction*/ 1.0f;	// |-- Mirv: More TFC Feeling (tm) friction
+		else
+			newspeed = speed - gpGlobals->frametime * speed * sv_sharkingfriction.GetFloat() * /*player->m_surfaceFriction*/ 1.0f;
+
+		if (newspeed < 0.1f)
+		{
+			newspeed = 0;
+		}
+
+		VectorScale (mv->m_vecVelocity, newspeed/speed, mv->m_vecVelocity);
+	}
+	else
+	{
+		newspeed = 0;
+	}
+
+	// water acceleration
+	if (wishspeed >= 0.1f)  // old !
+	{
+		addspeed = wishspeed - newspeed;
+		if (addspeed > 0)
+		{
+			VectorNormalize(wishvel);
+			accelspeed = sv_accelerate.GetFloat() * wishspeed * gpGlobals->frametime * /*player->m_surfaceFriction*/ 1.0f;	// |-- Mirv: More TFC Feeling (tm) friction
+			if (accelspeed > addspeed)
+			{
+				accelspeed = addspeed;
+			}
+
+			for (i = 0; i < 3; i++)
+			{
+				float deltaSpeed = accelspeed * wishvel[i];
+				mv->m_vecVelocity[i] += deltaSpeed;
+				mv->m_outWishVel[i] += deltaSpeed;
+			}
+		}
+	}
+
+	VectorAdd (mv->m_vecVelocity, player->GetBaseVelocity(), mv->m_vecVelocity);
+
+	// Now move
+	// assume it is a stair or a slope, so press down from stepheight above
+	VectorMA (mv->GetAbsOrigin(), gpGlobals->frametime, mv->m_vecVelocity, dest);
+
+	TracePlayerBBox( mv->GetAbsOrigin(), dest, PlayerSolidMask(), COLLISION_GROUP_PLAYER_MOVEMENT, pm );
+	if ( pm.fraction == 1.0f )
+	{
+		VectorCopy( dest, start );
+		if ( player->m_Local.m_bAllowAutoMovement )
+		{
+			start[2] += player->m_Local.m_flStepSize + 1;
+		}
+
+		TracePlayerBBox( start, dest, PlayerSolidMask(), COLLISION_GROUP_PLAYER_MOVEMENT, pm );
+
+		if (!pm.startsolid && !pm.allsolid)
+		{	
+			float stepDist = pm.endpos.z - mv->GetAbsOrigin().z;
+			mv->m_outStepHeight += stepDist;
+			// walked up the step, so just keep result and exit
+			mv->SetAbsOrigin( pm.endpos );
+			VectorSubtract( mv->m_vecVelocity, player->GetBaseVelocity(), mv->m_vecVelocity );
+			return;
+		}
+
+		// Try moving straight along out normal path.
+		TryPlayerMove();
+	}
+	else
+	{
+		if ( !player->GetGroundEntity() )
+		{
+			TryPlayerMove();
+			VectorSubtract( mv->m_vecVelocity, player->GetBaseVelocity(), mv->m_vecVelocity );
+			return;
+		}
+
+		StepMove( dest, pm );
+	}
+
+	VectorSubtract( mv->m_vecVelocity, player->GetBaseVelocity(), mv->m_vecVelocity );
+}
+
+void CFFGameMovement::CheckFalling( void )
+{
+	CFFPlayer *pPlayer = ToFFPlayer( player );
+
+	// Jiggles: To stop players from double jumping off other players
+	if (player->GetGroundEntity() && player->GetGroundEntity()->IsPlayer())
+		pPlayer->m_bCanDoubleJump = false;
+	else
+		pPlayer->m_bCanDoubleJump = true;
+
+	BaseClass::CheckFalling();
 }
 
 //-----------------------------------------------------------------------------
