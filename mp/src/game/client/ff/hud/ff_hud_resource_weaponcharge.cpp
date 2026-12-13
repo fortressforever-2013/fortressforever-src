@@ -401,8 +401,8 @@ float CHudResourceWeaponCharge::GetCharge() const
 		{
 			flCharge
 				= clamp(
-					gpGlobals->curtime - pRifle->GetFireStartTime(),
-					1.0f,
+					gpGlobals->curtime - pRifle->GetFireStartTime() - FF_SNIPER_CHARGEDELAY,
+					0.0f,
 					FF_SNIPER_MAXCHARGE);
 		}
 		break;
