@@ -244,6 +244,7 @@ enum DamageTypes_t
 };
 
 //extern ConVar sniperrifle_chargetime;
-#define FF_SNIPER_MAXCHARGE 5.0f //sniperrifle_chargetime.GetFloat()
+#define FF_SNIPER_CHARGEDELAY 1.0f
+#define FF_SNIPER_MAXCHARGE 4.0f //sniperrifle_chargetime.GetFloat()
 
 #endif // FF_SHAREDDEFS_H
