@@ -127,7 +127,7 @@ void CHudGrenadeTimer::UpdateGrenadeHeader()
 	else if (Q_stricmp(pszGrenade, "ff_grenade_napalm") == 0)
 		cIcon = 'Y';
 	else if (Q_stricmp(pszGrenade, "ff_grenade_flare") == 0)
-		cIcon = 'F';
+		cIcon = 'Y';
 	else if (Q_stricmp(pszGrenade, "ff_grenade_gas") == 0
 		|| Q_stricmp(pszGrenade, "ff_grenade_slowfield") == 0)
 		cIcon = 'S';
