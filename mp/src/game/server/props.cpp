@@ -1844,7 +1844,6 @@ BEGIN_DATADESC( CDynamicProp )
 	DEFINE_INPUTFUNC( FIELD_VOID,		"Disable",		InputTurnOff ),
 	DEFINE_INPUTFUNC( FIELD_VOID,		"EnableCollision",	InputEnableCollision ),
 	DEFINE_INPUTFUNC( FIELD_VOID,		"DisableCollision",	InputDisableCollision ),
-	DEFINE_INPUTFUNC( FIELD_FLOAT,		"SetPlaybackRate",	InputSetPlaybackRate ),
 
 	// Outputs
 	DEFINE_OUTPUT( m_pOutputAnimBegun, "OnAnimationBegun" ),
@@ -2260,14 +2259,6 @@ void CDynamicProp::InputSetAnimation( inputdata_t &inputdata )
 void CDynamicProp::InputSetDefaultAnimation( inputdata_t &inputdata )
 {
 	m_iszDefaultAnim = inputdata.value.StringID();
-}
-
-//-----------------------------------------------------------------------------
-// Purpose: 
-//-----------------------------------------------------------------------------
-void CDynamicProp::InputSetPlaybackRate( inputdata_t &inputdata )
-{
-	SetPlaybackRate( inputdata.value.Float() );
 }
 
 //-----------------------------------------------------------------------------
@@ -4720,6 +4711,7 @@ public:
 	bool	OverridePropdata() { return true; }
 
 	void	InputSetSpeed(inputdata_t &inputdata);
+
 
 	DECLARE_DATADESC();
 

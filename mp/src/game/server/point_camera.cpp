@@ -50,6 +50,10 @@ CPointCamera::CPointCamera()
 	m_bIsOn = false;
 	
 	m_bFogEnable = false;
+	
+
+	// By default, transmit to everyone
+	m_bitsTransmitPlayers.SetAll();
 
 	g_PointCameraList.Insert( this );
 }
@@ -69,6 +73,20 @@ void CPointCamera::Spawn( void )
 	{
 		m_bIsOn = true;
 	}
+
+	SetActive( m_bIsOn );
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: Transmit only to players who are in PVS of the camera and its link
+//			See PointCameraSetupVisibility
+//-----------------------------------------------------------------------------
+int CPointCamera::ShouldTransmit( const CCheckTransmitInfo *pInfo )
+{
+	if ( m_bitsTransmitPlayers.IsBitSet( pInfo->m_pClientEnt->m_EdictIndex ) )
+		return FL_EDICT_ALWAYS;
+
+	return FL_EDICT_DONTSEND;
 }
 
 //-----------------------------------------------------------------------------
@@ -77,28 +95,25 @@ void CPointCamera::Spawn( void )
 //-----------------------------------------------------------------------------
 int CPointCamera::UpdateTransmitState()
 {
-	if ( m_bActive )
-	{
-		return SetTransmitState( FL_EDICT_ALWAYS );
-	}
-	else
-	{
-		return SetTransmitState( FL_EDICT_DONTSEND );
-	}
+	return SetTransmitState( FL_EDICT_FULLCHECK );
 }
 
+//-----------------------------------------------------------------------------
+// Purpose: Toggle networking of the camera to the specified player
+//-----------------------------------------------------------------------------
+void CPointCamera::TransmitToPlayer( int nPlayerIndex, bool bTransmit )
+{
+	if ( bTransmit )
+		m_bitsTransmitPlayers.Set( nPlayerIndex );
+	else
+		m_bitsTransmitPlayers.Clear( nPlayerIndex );
+}
 
 //-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------
 void CPointCamera::SetActive( bool bActive )
 {
-	// If the mapmaker's told the camera it's off, it enforces inactive state
-	if ( !m_bIsOn )
-	{
-		bActive = false;
-	}
-
 	if ( m_bActive != bActive )
 	{
 		m_bActive = bActive;
@@ -200,6 +215,7 @@ void CPointCamera::InputSetOnAndTurnOthersOff( inputdata_t &inputdata )
 void CPointCamera::InputSetOn( inputdata_t &inputdata )
 {
 	m_bIsOn = true;
+	SetActive( true );
 }
 
 //-----------------------------------------------------------------------------

@@ -19,9 +19,9 @@
 //-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------
-class CPointSpotlight : public CPointEntity
+class CPointSpotlight : public CServerOnlyPointEntity
 {
-	DECLARE_CLASS( CPointSpotlight, CPointEntity );
+	DECLARE_CLASS( CPointSpotlight, CServerOnlyPointEntity );
 public:
 	DECLARE_DATADESC();
 

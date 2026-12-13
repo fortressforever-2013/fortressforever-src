@@ -146,6 +146,8 @@ public:
 	virtual float	GetAdjustedPushForce(float flPushForce, CBaseEntity *pVictim, const CTakeDamageInfo &info);
 	virtual float	GetAdjustedDamage(float flDamage, CBaseEntity *pVictim, const CTakeDamageInfo &info);
 
+	void DeathNotice( CBasePlayer *pVictim, const CTakeDamageInfo &info );
+
 	virtual float	FlPlayerFallDamage(CBasePlayer *pPlayer);
 	virtual bool	FlPlayerFallDeathDoesScreenFade( CBasePlayer *pPlayer );
 	virtual bool	ClientCommand( CBaseEntity *pEdict, const CCommand& args );

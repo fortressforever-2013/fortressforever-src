@@ -735,6 +735,50 @@ void CFFPlayer::PlayerUse()
 	BaseClass::PlayerUse();
 }
 
+void CFFPlayer::UpdateUnderwaterState( void )
+{
+	if ( GetWaterLevel() < WL_Eyes )
+	{
+		if ( IsPlayerUnderwater() )
+		{
+			SetPlayerUnderwater( false );
+			if(m_iHealth > 0 && IsAlive())
+				RemoveFlag(FL_INWATER);	// Jiggles: Added for swim animations
+		}
+	}
+
+	else if ( GetWaterLevel() < WL_Waist )
+	{
+		if ( GetWaterLevel() == 0 )
+		{
+			if ( GetFlags() & FL_INWATER )
+			{
+				if ( m_iHealth > 0 && IsAlive() )
+					EmitSound( "Player.Wade" );
+
+				RemoveFlag( FL_INWATER );
+			}
+			return;
+		}
+	}
+	else if ( GetWaterLevel() > WL_Waist )
+	{
+		if (IsPlayerUnderwater() == false)
+		{
+			SetPlayerUnderwater(true);
+		}
+		if (m_iHealth > 0 && IsAlive()) {
+			// Jiggles: Added for swim animations
+			if (!(GetFlags() & FL_INWATER))
+			{
+				AddFlag( FL_INWATER );
+			}
+		}
+		// END ADD
+		return;
+	}
+}
+
 //-----------------------------------------------------------------------------
 // Purpose: Handle all class specific skills
 //-----------------------------------------------------------------------------

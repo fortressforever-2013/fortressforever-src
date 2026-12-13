@@ -13,6 +13,7 @@
 
 #define TICK_INTERVAL			(gpGlobals->interval_per_tick)
 
+
 #define TIME_TO_TICKS( dt )		( (int)( 0.5f + (float)(dt) / TICK_INTERVAL ) )
 #define TICKS_TO_TIME( t )		( TICK_INTERVAL *( t ) )
 #define ROUND_TO_TICKS( t )		( TICK_INTERVAL * TIME_TO_TICKS( t ) )
@@ -155,9 +156,21 @@ typedef enum
 	VOTE_FAILED_CANNOT_KICK_DURING_ROUND,
 	VOTE_FAILED_VOTE_IN_PROGRESS,
 	VOTE_FAILED_KICK_LIMIT_REACHED,
+	VOTE_FAILED_KICK_DENIED_BY_GC,
+	// Special reason - the vote issue itself will handle this request specially -- the vote system shouldn't proceed
+	// with the vote.  Shows no error to user.
+	//
+	// Used by match-based votekicks to send a votekick request to the match system when the user tries to call one --
+	// which then owns starting a proper vote later or telling the user why the match system isn't allowing the
+	// votekick.
+	VOTE_FAILED_REQUEST_HANDLED_BY_ISSUE,
 
 	// TF-specific?
 	VOTE_FAILED_MODIFICATION_ALREADY_ACTIVE,
+
+	VOTE_FAILED_PLAYER_TRANSITIONING,
+
+	VOTE_FAILED_INVALID_ARGUMENT,
 } vote_create_failed_t;
 
 enum
@@ -177,7 +190,11 @@ enum CastVote
 	VOTE_OPTION3 = 2,
 	VOTE_OPTION4 = 3,
 	VOTE_OPTION5 = 4,
-	VOTE_UNCAST  = 5
+	VOTE_UNCAST  = 5,
+
+	// Alias yes/no to OPTION1/OPTION2
+	VOTE_YES = 0,
+	VOTE_NO  = 1,
 };
 
 //===================================================================================================================
@@ -229,6 +246,7 @@ enum CastVote
 #define HIDEHUD_BITCOUNT			12
 #endif
 
+
 //===================================================================================================================
 // suit usage bits
 #define bits_SUIT_DEVICE_SPRINT		0x00000001
@@ -236,6 +254,7 @@ enum CastVote
 #define bits_SUIT_DEVICE_BREATHER	0x00000004
 
 #define MAX_SUIT_DEVICES			3
+
 
 //===================================================================================================================
 // Player Defines
@@ -303,6 +322,7 @@ inline bool IsIndexIntoPlayerArrayValid( int iIndex )
 #define SKILL_MEDIUM	2
 #define SKILL_HARD		3
 
+
 // Weapon flags
 // -----------------------------------------
 //	Flags - NOTE: KEEP g_ItemFlags IN WEAPON_PARSE.CPP UPDATED WITH THESE
@@ -316,6 +336,7 @@ inline bool IsIndexIntoPlayerArrayValid( int iIndex )
 #define ITEM_FLAG_NOAMMOPICKUPS		(1<<6)	// Don't draw ammo pickup sprites/sounds when ammo is received
 #define ITEM_FLAG_NOITEMPICKUP		(1<<7)	// Don't draw weapon pickup when this weapon is picked up by the player
 // NOTE: KEEP g_ItemFlags IN WEAPON_PARSE.CPP UPDATED WITH THESE
+
 
 // Humans only have left and right hands, though we might have aliens with more
 //  than two, sigh
@@ -431,6 +452,7 @@ enum PLAYER_ANIM
 #endif
 #endif
 #define DAMAGE_FOR_FALL_SPEED		100.0f / ( PLAYER_FATAL_FALL_SPEED - PLAYER_MAX_SAFE_FALL_SPEED ) // damage per unit per second.
+
 
 #define AUTOAIM_2DEGREES  0.0348994967025
 #define AUTOAIM_5DEGREES  0.08715574274766
@@ -628,6 +650,7 @@ enum
 	FX_WATER_IN_SLIME = 0x1,
 };
 
+
 // Shared think context stuff
 #define	MAX_CONTEXT_LENGTH		32
 #define NO_THINK_CONTEXT	-1
@@ -726,6 +749,7 @@ enum FireBulletsFlags_t
 	FIRE_BULLETS_ALLOW_WATER_SURFACE_IMPACTS = 0x4,	// If the shot hits water surface, still call DoImpactEffect
 	FIRE_BULLETS_TEMPORARY_DANGER_SOUND = 0x8,		// Danger sounds added from this impact can be stomped immediately if another is queued
 };
+
 
 struct FireBulletsInfo_t
 {

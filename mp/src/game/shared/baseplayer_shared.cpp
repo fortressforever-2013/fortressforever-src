@@ -1946,6 +1946,15 @@ void CBasePlayer::SharedSpawn()
 //-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------
+bool CBasePlayer::IsLerpingFOV( void ) const
+{
+	// If it's immediate, just do it
+	if (m_Local.m_flFOVRate == 0.0f)
+		return false;
+
+	float deltaTime = (float)(gpGlobals->curtime - m_flFOVTime) / m_Local.m_flFOVRate;
+	return deltaTime < 1.f;
+}
 
 
 //-----------------------------------------------------------------------------
@@ -2073,45 +2082,44 @@ bool CBasePlayer::SetFOV( CBaseEntity *pRequester, int FOV, float zoomRate, int 
 //-----------------------------------------------------------------------------
 void CBasePlayer::UpdateUnderwaterState( void )
 {
-	if ( GetWaterLevel() < WL_Eyes )
+	if ( GetWaterLevel() == WL_Eyes )
 	{
-		if ( IsPlayerUnderwater() )
+		if ( IsPlayerUnderwater() == false )
 		{
-			SetPlayerUnderwater( false );
-			if(m_iHealth > 0 && IsAlive())
-				RemoveFlag(FL_INWATER);	// Jiggles: Added for swim animations
+			SetPlayerUnderwater( true );
 		}
-	}
-
-	else if ( GetWaterLevel() < WL_Waist )
-	{
-		if ( GetWaterLevel() == 0 )
-		{
-			if ( GetFlags() & FL_INWATER )
-			{
-				if ( m_iHealth > 0 && IsAlive() )
-					EmitSound( "Player.Wade" );
-
-				RemoveFlag( FL_INWATER );
-			}
-			return;
-		}
-	}
-	else if ( GetWaterLevel() > WL_Waist )
-	{
-		if (IsPlayerUnderwater() == false)
-		{
-			SetPlayerUnderwater(true);
-		}
-		if (m_iHealth > 0 && IsAlive()) {
-			// Jiggles: Added for swim animations
-			if (!(GetFlags() & FL_INWATER))
-			{
-				AddFlag( FL_INWATER );
-			}
-		}
-		// END ADD
 		return;
+	}
+
+	if ( IsPlayerUnderwater() )
+	{
+		SetPlayerUnderwater( false );
+	}
+
+	if ( GetWaterLevel() == 0 )
+	{
+		if ( GetFlags() & FL_INWATER )
+		{
+#ifndef CLIENT_DLL
+			if ( m_iHealth > 0 && IsAlive() )
+			{
+				EmitSound( "Player.Wade" );
+			}
+#endif
+			RemoveFlag( FL_INWATER );
+		}
+	}
+	else if ( !(GetFlags() & FL_INWATER) )
+	{
+#ifndef CLIENT_DLL
+		// player enter water sound
+		if (GetWaterType() == CONTENTS_WATER)
+		{
+			EmitSound( "Player.Wade" );
+		}
+#endif
+
+		AddFlag( FL_INWATER );
 	}
 }
 

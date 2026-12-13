@@ -117,18 +117,18 @@ static ConVar physicsshadowupdate_render( "physicsshadowupdate_render", "0" );
 bool IsInCommentaryMode( void );
 bool IsListeningToCommentary( void );
 
-#if defined( FF_DLL )
+#if !defined( CSTRIKE_DLL )
+ConVar cl_sidespeed( "cl_sidespeed", "450", FCVAR_REPLICATED | FCVAR_CHEAT );
+ConVar cl_upspeed( "cl_upspeed", "320", FCVAR_REPLICATED | FCVAR_CHEAT );
+ConVar cl_forwardspeed( "cl_forwardspeed", "450", FCVAR_REPLICATED | FCVAR_CHEAT );
+ConVar cl_backspeed( "cl_backspeed", "450", FCVAR_REPLICATED | FCVAR_CHEAT );
+#elif defined( FF )
 // YoYo178: match values from in_main.cpp to avoid the
 // "parent and child convars with different values" error
 ConVar cl_sidespeed( "cl_sidespeed", "1000", FCVAR_REPLICATED | FCVAR_CHEAT );
 ConVar cl_upspeed( "cl_upspeed", "1000", FCVAR_REPLICATED | FCVAR_CHEAT );
 ConVar cl_forwardspeed( "cl_forwardspeed", "1000", FCVAR_REPLICATED | FCVAR_CHEAT );
 ConVar cl_backspeed( "cl_backspeed", "1000", FCVAR_REPLICATED | FCVAR_CHEAT );
-#elif !defined( CSTRIKE_DLL )
-ConVar cl_sidespeed( "cl_sidespeed", "450", FCVAR_REPLICATED | FCVAR_CHEAT );
-ConVar cl_upspeed( "cl_upspeed", "320", FCVAR_REPLICATED | FCVAR_CHEAT );
-ConVar cl_forwardspeed( "cl_forwardspeed", "450", FCVAR_REPLICATED | FCVAR_CHEAT );
-ConVar cl_backspeed( "cl_backspeed", "450", FCVAR_REPLICATED | FCVAR_CHEAT );
 #endif // CSTRIKE_DLL
 
 // This is declared in the engine, too
@@ -2792,59 +2792,58 @@ bool CBasePlayer::IsValidObserverTarget(CBaseEntity * target)
 
 	// MOD AUTHORS: Add checks on target here or in derived method
 
-	if ( target->IsPlayer() )	// track players
+	if ( !target->IsPlayer() || ( target->Classify() != CLASS_INFOSCRIPT ) )	// only track players & infoscripts (like flags)
+		return false;
+
+	CBasePlayer * player = ToBasePlayer( target );
+
+	/* Don't spec observers or players who haven't picked a class yet
+ 	if ( player->IsObserver() )
+		return false;	*/
+
+	if( player == this )
+		return false; // We can't observe ourselves.
+
+	// gibbed players have EF_NODRAW effect active, so make an exception for LIFE_DEAD players
+	if ( player->m_lifeState != LIFE_DEAD && player->m_lifeState != LIFE_RESPAWNABLE && player->IsEffectActive( EF_NODRAW ) ) // don't watch invisible players
+		return false;
+
+	// 0001670: Player you are spectating changes when they die
+	// Commenting out the death check as dead players are actually valid targets (since they respawn almost instantly anyway...)
+	// Might want to alter this to be controllable by lua in future as certain game types may not allow respawning  -> Defrag
+
+	//if ( player->m_lifeState == LIFE_RESPAWNABLE ) // target is dead, waiting for respawn
+		//return false;
+
+	if ( player->m_lifeState == LIFE_DEAD || player->m_lifeState == LIFE_DYING )
 	{
-		CBasePlayer * player = ToBasePlayer( target );
-
-		/* Don't spec observers or players who haven't picked a class yet
- 		if ( player->IsObserver() )
-			return false;	*/
-
-		if( player == this )
-			return false; // We can't observe ourselves.
-
-		// gibbed players have EF_NODRAW effect active, so make an exception for LIFE_DEAD players
-		if ( player->m_lifeState != LIFE_DEAD && player->m_lifeState != LIFE_RESPAWNABLE && player->IsEffectActive( EF_NODRAW ) ) // don't watch invisible players
-			return false;
-
-		// 0001670: Player you are spectating changes when they die
-		// Commenting out the death check as dead players are actually valid targets (since they respawn almost instantly anyway...)
-		// Might want to alter this to be controllable by lua in future as certain game types may not allow respawning  -> Defrag
-
-		//if ( player->m_lifeState == LIFE_RESPAWNABLE ) // target is dead, waiting for respawn
-			//return false;
-
-		if ( player->m_lifeState == LIFE_DEAD || player->m_lifeState == LIFE_DYING )
+		if ( (player->m_flDeathTime + DEATH_ANIMATION_TIME ) < gpGlobals->curtime )
 		{
-			if ( (player->m_flDeathTime + DEATH_ANIMATION_TIME ) < gpGlobals->curtime )
-			{
-				return false;	// allow watching until 3 seconds after death to see death animation
-			}
+			return false;	// allow watching until 3 seconds after death to see death animation
 		}
+	}
 		
-		// check forcecamera settings for active players
-		if ( GetTeamNumber() != TEAM_SPECTATOR )
+	// check forcecamera settings for active players
+	if ( GetTeamNumber() != TEAM_SPECTATOR )
+	{
+		switch ( mp_forcecamera.GetInt() )	
 		{
-			switch ( mp_forcecamera.GetInt() )
-			{
 			case OBS_ALLOW_ALL	:	break;
 			case OBS_ALLOW_TEAM :	if ( GetTeamNumber() != target->GetTeamNumber() )
 										 return false;
 									break;
 			case OBS_ALLOW_NONE :	return false;
-			}
 		}
 	}
-	else if (target->Classify() == CLASS_INFOSCRIPT) // track info_ff_scripts
+	
+	if ( target->Classify() == CLASS_INFOSCRIPT ) // track info_ff_scripts
 	{
-		CFFInfoScript* pInfoScript = static_cast<CFFInfoScript*>(target);
+		CFFInfoScript *pInfoScript = static_cast<CFFInfoScript*>(target);
 
-		if (pInfoScript->IsRemoved())
+		if ( pInfoScript->IsRemoved() )
 			return false;
 	}
-	else
-		return false; // not one of the trackable entity types
-	
+
 	return true;	// passed all test
 }
 
@@ -5942,28 +5941,43 @@ CBaseEntity	*CBasePlayer::GiveNamedItem( const char *pszName, int iSubType )
 
 	if ( pent != NULL && !(pent->IsMarkedForDeletion()) ) 
 	{
-		pent->Touch( this );
-	}
+#ifdef HL2MP
+		// misyl: Fix player's spawned weapons being dropped
+		// if they can't pick them up at spawn or died too quickly, etc.
+		if ( pWeapon )
+		{
+			if ( !BumpWeapon( pWeapon ) )
+			{
+				UTIL_Remove( pWeapon );
+			}
+		}
+		else
+#endif
+		{
+			pent->Touch( this );
+		}
 
-	// --> Mirv: Dropped weapon fix
+#ifdef FF	// --> Mirv: Dropped weapon fix
 
-	// Sometimes weapons aren't equipped, for some reason. This seems to happen during
-	// telefrags (either occasionally or constantly) and rapidly dying in respawn spam.
-	// Check if the weapon has really been picked up and remove if it hasn't.
-	if (pent->GetOwnerEntity() != this)
-	{
-		pent->SetTouch(NULL);
-		UTIL_Remove(pent);
-	}
+		// Sometimes weapons aren't equipped, for some reason. This seems to happen during
+		// telefrags (either occasionally or constantly) and rapidly dying in respawn spam.
+		// Check if the weapon has really been picked up and remove if it hasn't.
+		if ( pent->GetOwnerEntity() != this )
+		{
+			pent->SetTouch( NULL );
+			UTIL_Remove( pent );
+		}
 
-	// <-- Mirv
+		// <-- Mirv
 
-	IGameEvent* pEvent = gameeventmanager->CreateEvent("player_additem");
-	if (pEvent)
-	{
-		pEvent->SetInt("userid", GetUserID());
-		pEvent->SetString("item", pszName);
-		gameeventmanager->FireEvent(pEvent, true);
+		IGameEvent *pEvent = gameeventmanager->CreateEvent( "player_additem" );
+		if ( pEvent )
+		{
+			pEvent->SetInt( "userid", GetUserID() );
+			pEvent->SetString( "item", pszName );
+			gameeventmanager->FireEvent( pEvent, true );
+		}
+#endif
 	}
 
 	return pent;
@@ -6852,9 +6866,9 @@ bool CBasePlayer::ClientCommand( const CCommand &args )
 				SetObserverMode(OBS_MODE_ROAMING);
 
 			Vector origin;
-			origin.x = atof( args[1] );
-			origin.y = atof( args[2] );
-			origin.z = atof( args[3] );
+ 			origin.x = clamp( atof( args[1] ), MIN_COORD_FLOAT, MAX_COORD_FLOAT );
+ 			origin.y = clamp( atof( args[2] ), MIN_COORD_FLOAT, MAX_COORD_FLOAT );
+ 			origin.z = clamp( atof( args[3] ), MIN_COORD_FLOAT, MAX_COORD_FLOAT );
 
 			QAngle angle;
 			angle.x = atof( args[4] );
@@ -8342,9 +8356,12 @@ void SendProxy_CropFlagsToPlayerFlagBitsLength( const SendProp *pProp, const voi
 		SendPropFloat		( SENDINFO_VECTORELEM(m_vecVelocity, 2), 32, SPROP_NOSCALE|SPROP_CHANGES_OFTEN ),
 #else
 		// --> Mirv: Increase bounds
-		SendPropFloat(SENDINFO_VECTORELEM(m_vecVelocity, 0), 20, SPROP_CHANGES_OFTEN, /*-2048.0f*/ -4096.0f, /*2048.0f*/ 4096.0f),
-		SendPropFloat(SENDINFO_VECTORELEM(m_vecVelocity, 1), 20, SPROP_CHANGES_OFTEN, /*-2048.0f*/ -4096.0f, /*2048.0f*/ 4096.0f),
-		SendPropFloat(SENDINFO_VECTORELEM(m_vecVelocity, 2), 16, SPROP_CHANGES_OFTEN, /*-2048.0f*/ -4096.0f, /*2048.0f*/ 4096.0f),
+		SendPropFloat		( SENDINFO_VECTORELEM(m_vecVelocity, 0), 20,
+SPROP_CHANGES_OFTEN, /*-2048.0f*/ -4096.0f, /*2048.0f*/ 4096.0f),
+		SendPropFloat		( SENDINFO_VECTORELEM(m_vecVelocity, 1), 20,
+SPROP_CHANGES_OFTEN, /*-2048.0f*/ -4096.0f, /*2048.0f*/ 4096.0f),
+		SendPropFloat		( SENDINFO_VECTORELEM(m_vecVelocity, 2), 16,
+SPROP_CHANGES_OFTEN, /*-2048.0f*/ -4096.0f, /*2048.0f*/ 4096.0f),
 		// <-- Mirv
 #endif
 
@@ -9195,6 +9212,9 @@ bool CBasePlayer::HandleVoteCommands( const CCommand &args )
 	{
 		if( args.ArgC() < 2 )
 			return true;
+
+		
+		
 
 		const char *arg2 = args[1];
 		char szResultString[MAX_COMMAND_LENGTH];

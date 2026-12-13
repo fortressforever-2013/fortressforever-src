@@ -57,16 +57,16 @@
 	#include "prop_portal_shared.h"
 	#include "portal_shareddefs.h"
 #endif
+
 #ifdef FF_DLL
+#include "ff_gamerules.h"
+#include "ff_luacontext.h"
 #include "ff_player.h"
 #include "ff_scriptman.h"
-#include "ff_luacontext.h"
 #undef MINMAX_H
 #include "minmax.h"
 #endif
-#ifdef FF
-#include "ff_gamerules.h"
-#endif
+
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 

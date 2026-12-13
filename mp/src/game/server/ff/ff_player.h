@@ -193,6 +193,7 @@ public:
 	virtual void UpdateOnRemove( void );
 	int UpdateTransmitState();
 	void RemoveAllItems( bool removeSuit );
+	void UpdateUnderwaterState( void );
 	//void RumbleEffect( unsigned char index, unsigned char rumbleData, unsigned char rumbleFlags );
 
 	// returns the name of the active weapons. returns null if there

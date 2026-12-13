@@ -183,6 +183,7 @@ public:
 	virtual const QAngle& GetRenderAngles(void);
 	virtual void PlayerUse(void);
 	float GetMinFOV() const;
+	void UpdateUnderwaterState( void );
 
 	virtual RenderGroup_t GetRenderGroup();
 
