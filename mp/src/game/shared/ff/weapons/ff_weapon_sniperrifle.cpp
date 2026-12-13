@@ -188,7 +188,7 @@ void CFFWeaponLaserDot::SetLaserPosition(const Vector &origin)
 		Vector vecAttachment, vecDir, endPos;
 		bool fDrawDot = true;
 
-		int alpha = clamp(150 + 15 * (gpGlobals->curtime - m_flStartTime), 0, 255);
+		int alpha = clamp(150 + 21 * (gpGlobals->curtime - m_flStartTime), 0, 255);
 
 		CFFPlayer *pOwner = ToFFPlayer(GetOwnerEntity());
 
@@ -461,7 +461,7 @@ void CFFWeaponSniperRifle::Fire()
 	CFFPlayer *pPlayer = GetPlayerOwner();
 	const CFFWeaponInfo &pWeaponInfo = GetFFWpnData();	
 
-	float flSniperRifleCharge = clamp(gpGlobals->curtime - m_flFireStartTime, 0, FF_SNIPER_MAXCHARGE );
+	float flSniperRifleCharge = clamp(gpGlobals->curtime - m_flFireStartTime - FF_SNIPER_CHARGEDELAY, 0, FF_SNIPER_MAXCHARGE );
 
 // Jiggles: Sends a hint if the user fires three consecutive uncharged shots
 #ifdef CLIENT_DLL
@@ -804,5 +804,5 @@ float CFFWeaponSniperRifle::GetFOV()
 //-----------------------------------------------------------------------------
 float CFFWeaponSniperRifle::GetRecoilMultiplier()
 {
-	return clamp(gpGlobals->curtime - m_flFireStartTime, 1, FF_SNIPER_MAXCHARGE);
+	return clamp(gpGlobals->curtime - m_flFireStartTime, 1, FF_SNIPER_CHARGEDELAY + FF_SNIPER_MAXCHARGE);
 }
