@@ -188,7 +188,7 @@ void CFFWeaponLaserDot::SetLaserPosition(const Vector &origin)
 		Vector vecAttachment, vecDir, endPos;
 		bool fDrawDot = true;
 
-		int alpha = clamp(150 + 15 * (gpGlobals->curtime - m_flStartTime), 0, 255);
+		int alpha = clamp(150 + 21 * (gpGlobals->curtime - m_flStartTime), 0, 255);
 
 		CFFPlayer *pOwner = ToFFPlayer(GetOwnerEntity());
 
