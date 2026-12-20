@@ -19,6 +19,7 @@
 #include "movevars_shared.h"
 #include "ff_mapguide.h"
 #include "ff_weapon_assaultcannon.h"
+#include "ff_weapon_sniperrifle.h"
 
 #define	STOP_EPSILON		0.1
 #define	MAX_CLIP_PLANES		5
@@ -119,6 +120,17 @@ bool CFFGameMovement::CheckJumpButton(void)
 	{
 		mv->m_nOldButtons |= IN_JUMP;
 		return false;
+	}
+
+	CFFWeaponBase * pActiveWeapon = ffplayer->GetActiveFFWeapon();
+	if (pActiveWeapon && pActiveWeapon->GetWeaponID() == FF_WEAPON_SNIPERRIFLE)
+	{
+		CFFWeaponSniperRifle * pSniperRifle = static_cast<CFFWeaponSniperRifle*>(pActiveWeapon);
+		if (pSniperRifle->IsInFire())
+		{
+			mv->m_nOldButtons |= IN_JUMP;
+			return false;
+		}
 	}
 
 	// See if we are waterjumping.  If so, decrement count and return.
