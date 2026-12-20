@@ -26,6 +26,10 @@ static int g_iBeam, g_iHalo;
 //ConVar sniperrifle_zoomfov("ffdev_sniperrifle_zoomfov", "25", FCVAR_FF_FFDEV_REPLICATED, "fov of the sniper zoom (+attack2). smaller value = more zoomed in.");
 #define SNIPERRIFLE_ZOOMFOV 25
 
+#define SNIPERRIFLE_CHARGE_START	"SniperRifle.charge_start"
+#define SNIPERRIFLE_CHARGE_LOOP	"SniperRifle.charge_loop"
+#define SNIPERRIFLE_CHARGE_LOOP_LENGTH	4.8936f
+
 //=============================================================================
 // CFFWeaponLaserDot
 //=============================================================================
@@ -355,6 +359,11 @@ CFFWeaponSniperRifle::CFFWeaponSniperRifle()
 	m_bInFire = false;
 	m_flFireStartTime = 0.0f;
 
+#ifdef GAME_DLL
+	m_bChargeLoopPlaying = false;
+	m_flNextChargeLoopTime = 0.0f;
+#endif
+
 #ifdef CLIENT_DLL
 	m_flNextZoomTime = m_flZoomTime = 0;
 	m_iUnchargedShots = 0;
@@ -364,6 +373,7 @@ CFFWeaponSniperRifle::CFFWeaponSniperRifle()
 CFFWeaponSniperRifle::~CFFWeaponSniperRifle() 
 {
 #ifdef GAME_DLL
+	StopChargeSounds();
 	if (m_hLaserDot != NULL) 
 	{
 		UTIL_Remove(m_hLaserDot);
@@ -385,9 +395,13 @@ void CFFWeaponSniperRifle::Precache()
 
 	PrecacheScriptSound("SniperRifle.zoom_out");
 	PrecacheScriptSound("SniperRifle.zoom_in");
+	PrecacheScriptSound("SniperRifle.charged_shot");
 
 	PrecacheScriptSound("Sniper.Hit");
 	PrecacheScriptSound("Sniper.Gib");
+
+	PrecacheScriptSound(SNIPERRIFLE_CHARGE_START);
+	PrecacheScriptSound(SNIPERRIFLE_CHARGE_LOOP);
 }
 
 bool CFFWeaponSniperRifle::Deploy() 
@@ -418,6 +432,7 @@ bool CFFWeaponSniperRifle::Holster(CBaseCombatWeapon *pSwitchingTo)
 #endif
 
 #ifdef GAME_DLL
+	StopChargeSounds();
 	// Supposed to be GetOwnerEntity()?
 	CFFPlayer *pPlayer = ToFFPlayer(GetOwner());
 
@@ -601,7 +616,7 @@ void CFFWeaponSniperRifle::CheckFire()
 		//if (! (pPlayer->m_nButtons & IN_ATTACK)) 
 		if (pPlayer->m_afButtonReleased & IN_ATTACK)
 		{
-			// Make sure we're on the ground
+			/* // Make sure we're on the ground
 			if (pPlayer->GetFlags() & FL_ONGROUND) 
 			{
 				BaseClass::PrimaryAttack();
@@ -611,13 +626,16 @@ void CFFWeaponSniperRifle::CheckFire()
 				ClientPrint(ToBasePlayer (GetOwnerEntity()), HUD_PRINTCENTER, "#FF_MUSTBEONGROUND");
 				const CFFWeaponInfo &pWeaponInfo = GetFFWpnData();
 				m_flNextPrimaryAttack = gpGlobals->curtime + pWeaponInfo.m_flCycleTime;
-			}
+			}*/  
+
+			BaseClass::PrimaryAttack();
 
 			// reset the data
 			m_bInFire = false;
 
 			// remove the laser as it's not needed anymore
 #ifdef GAME_DLL
+			StopChargeSounds();
 			UTIL_Remove(m_hLaserDot);
 
 			// and make the player go the right speed
@@ -629,6 +647,17 @@ void CFFWeaponSniperRifle::CheckFire()
 			// we need to update the laser
 #ifdef GAME_DLL
 			UpdateLaserPosition();
+			float flHeld = gpGlobals->curtime - m_flFireStartTime;
+
+			if (flHeld >= FF_SNIPER_CHARGEDELAY && flHeld - gpGlobals->interval_per_tick < FF_SNIPER_CHARGEDELAY)
+				EmitChargeSound (SNIPERRIFLE_CHARGE_START);
+
+			if (gpGlobals->curtime - m_flFireStartTime >= FF_SNIPER_CHARGEDELAY + FF_SNIPER_MAXCHARGE && gpGlobals->curtime >= m_flNextChargeLoopTime)
+					{
+						m_bChargeLoopPlaying = true;
+						m_flNextChargeLoopTime = gpGlobals->curtime + SNIPERRIFLE_CHARGE_LOOP_LENGTH;
+						EmitChargeSound (SNIPERRIFLE_CHARGE_LOOP);
+					}
 #endif
 		}
 	}
@@ -663,8 +692,58 @@ void CFFWeaponSniperRifle::CheckFire()
 			// set up us the variables!
 			m_bInFire = true;
 			m_flFireStartTime = gpGlobals->curtime;
+
+#ifdef GAME_DLL
+			m_bChargeLoopPlaying = false;
+			m_flNextChargeLoopTime = 0.0f;
+#endif
 		}
 	}
+}
+
+#ifdef GAME_DLL
+void CFFWeaponSniperRifle::EmitChargeSound(const char* pszSound)
+{
+	CFFPlayer* pPlayer = GetPlayerOwner();
+	if (!pPlayer)
+		return;
+
+	CPASAttenuationFilter filter(pPlayer->GetAbsOrigin(), (soundlevel_t)81);
+
+	CSoundParameters params;
+	if (GetParametersForSound(pszSound, params, NULL))
+	{
+		EmitSound_t ep(params);
+		ep.m_flVolume = clamp (ep.m_flVolume * 3.0f, 0.0f, 1.0f);
+		ep.m_SoundLevel = (soundlevel_t)81;
+		pPlayer->EmitSound(filter, pPlayer->entindex(), ep);
+	}
+	else
+	{
+		pPlayer->EmitSound(filter, pPlayer->entindex(), pszSound);
+	}
+}
+
+void CFFWeaponSniperRifle::StopChargeSounds()
+{
+	m_bChargeLoopPlaying = false;
+	m_flNextChargeLoopTime = 0.0f;
+
+	CBaseEntity* pOwner = GetOwnerEntity();
+	if (!pOwner)
+		return;
+
+	pOwner->StopSound(SNIPERRIFLE_CHARGE_START);
+	pOwner->StopSound(SNIPERRIFLE_CHARGE_LOOP);
+}
+#endif
+
+void CFFWeaponSniperRifle::WeaponSound (WeaponSound_t sound_type, float soundtime)
+{
+	if (sound_type == SINGLE && gpGlobals->curtime - m_flFireStartTime >= FF_SNIPER_CHARGEDELAY + FF_SNIPER_MAXCHARGE)
+		sound_type = WPN_DOUBLE;
+
+	BaseClass::WeaponSound(sound_type, soundtime);
 }
 
 void CFFWeaponSniperRifle::CheckZoomToggle() 
