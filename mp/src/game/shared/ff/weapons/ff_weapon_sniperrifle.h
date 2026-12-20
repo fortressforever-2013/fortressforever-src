@@ -110,6 +110,8 @@ public:
 	virtual void Spawn();
 	virtual void Fire();
 
+	virtual void WeaponSound (WeaponSound_t sound_type, float soundtime = 0.0f);
+
 	void ToggleZoom();
 
 	virtual bool Deploy();
@@ -126,6 +128,8 @@ public:
 
 	virtual FFWeaponID GetWeaponID() const		{ return FF_WEAPON_SNIPERRIFLE; }
 
+	const char* GetTracerType() { return "AR2Tracer"; }
+
 	virtual float GetRecoilMultiplier( void );
 
 	float GetFireStartTime( void ) const		{ return m_flFireStartTime; }
@@ -138,6 +142,13 @@ private:
 	CNetworkVar(bool, m_bInFire);
 
 	CFFWeaponSniperRifle(const CFFWeaponSniperRifle &);
+
+#ifdef GAME_DLL
+	bool	m_bChargeLoopPlaying;
+	float	m_flNextChargeLoopTime;
+	void	EmitChargeSound(const char* pszSound);
+	void	StopChargeSounds();
+#endif
 
 	void CheckZoomToggle();
 	void CheckFire();
