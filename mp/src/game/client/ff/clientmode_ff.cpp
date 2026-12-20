@@ -40,7 +40,7 @@
 #include <string>
 #include "valve_minmax_on.h"
 #include <ff_hud_menu.h>
-#include "clientscoreboarddialog.h"
+#include "ff_clientscoreboard.h"
 
 #include "ff_discordman.h"
 
@@ -224,7 +224,7 @@ void ClientModeFFNormal::OverrideMouseInput( float *x, float *y )
 
 
 extern CHudContextMenu *g_pHudContextMenu;
-extern CClientScoreBoardDialog *g_pScoreboard;
+extern CFFClientScoreBoardDialog *g_pScoreboard;
 
 int ClientModeFFNormal::HudElementKeyInput( int down, ButtonCode_t keynum, const char *pszCurrentBinding )
 {
