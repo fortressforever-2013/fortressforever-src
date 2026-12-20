@@ -62,8 +62,10 @@ extern ConVar replay_rendersetting_renderglow;
 #endif
 
 #if defined( TF_CLIENT_DLL )
+#include "tf_gc_client.h"
 #include "c_tf_player.h"
 #include "econ_item_description.h"
+#include "c_tf_team.h"
 #endif
 
 #include "c_ff_player.h"
@@ -1036,7 +1038,7 @@ void ClientModeShared::FireGameEvent( IGameEvent *event )
 		if ( !IsInCommentaryMode() )
 		{
 			wchar_t wszLocalized[100];
-			wchar_t wszPlayerName[MAX_PLAYER_NAME_LENGTH];
+			wchar_t wszPlayerName[ MAX_PLAYER_NAME_LENGTH ];
 			g_pVGuiLocalize->ConvertANSIToUnicode( event->GetString("name"), wszPlayerName, sizeof(wszPlayerName) );
 			g_pVGuiLocalize->ConstructString( wszLocalized, sizeof( wszLocalized ), g_pVGuiLocalize->Find( "#game_player_joined_game" ), 1, wszPlayerName );
 

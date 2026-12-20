@@ -20,6 +20,18 @@ public:
 
 	CFFPlayerResource();
 
+	float	GetTeamScoreTime( int index );
+	int	GetTeamFortPoints( int index );
+	int	GetTeamDeaths( int index );
+	int	GetFortPoints( int index);
+	int	GetArmor( int index );
+	int	GetAssists( int index );
+
+	// --> Mirv: Extra's needed for menus
+	int	GetClass( int index );
+	int	GetTeamClassLimits( int index, int classindex );
+	// <-- Mirv: Extra's needed for menus
+
 	void ResourceThink( void );
 	void Init( int iIndex );
 	void UpdatePlayerData( void );

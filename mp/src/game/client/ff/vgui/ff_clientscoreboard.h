@@ -15,10 +15,7 @@
 #include "clientscoreboarddialog.h"
 #include "GameEventListener.h"
 
-//#define TYPE_SPECTATORS		2	// a section for a spectator group
-//#define TYPE_BLANK			3	// a blank section
-#define TYPE_HEADER			4	// the main header
-//#define TYPE_PLAYERS		5
+#define TYPE_HEADER			5	// the main header
 
 #define SCOREBOARD_NUMSECTIONS 8 // 6 teams, 1 blank section, 1 header section
 
@@ -79,10 +76,18 @@ private:
 
 protected:
 // column widths at 640
-	enum { NAME_WIDTH = 140, SCORE_WIDTH = 35, DEATH_WIDTH = 35, PING_WIDTH = 30, VOICE_WIDTH = 30, FRIENDS_WIDTH = 0,
-		AVATAR_WIDTH = 14, // unfinished avatar implementation
-		CLASS_WIDTH = 60, FORTPOINTS_WIDTH = 60, ASSIST_WIDTH = 35,
-		CHANNEL_WIDTH = 0 };
+	enum {
+		AVATAR_WIDTH		= 14, // unfinished avatar implementation
+		NAME_WIDTH			= 145,
+		CLASS_WIDTH			= 65,
+		FORTPOINTS_WIDTH	= 65,
+		SCORE_WIDTH			= 40,
+		DEATH_WIDTH			= 40,
+		ASSIST_WIDTH		= 40,
+		PING_WIDTH			= 30,
+		CHANNEL_WIDTH		= 0,
+		FRIENDS_WIDTH		= 0,
+	};
 	// total = 439
 
 public:
@@ -108,35 +113,24 @@ protected:
 	// functions to override
 	virtual bool GetPlayerScoreInfo(int playerIndex, KeyValues *outPlayerInfo);
 	virtual void InitScoreboardSections();
-	virtual void UpdateTeamInfo();
 	virtual void UpdatePlayerInfo();
 
 	virtual void OnThink();
 
 	// Add sections to the scoreboard
 	virtual void AddHeader(); // add the start header of the scoreboard
-	virtual int AddSection(int iType, int iSection); // add a new section header for a team
-	virtual void UpdateHeaders(void);
 
 	virtual int GetAdditionalHeight() { return 0; }
-
-	// sorts players within a section
-	static bool StaticPlayerSortFunc_Score( vgui::SectionedListPanel *list, int itemID1, int itemID2 );
-	static bool StaticPlayerSortFunc_Name( vgui::SectionedListPanel *list, int itemID1, int itemID2 );
 
 	virtual void ApplySchemeSettings(vgui::IScheme *pScheme);
 
 	virtual void PostApplySchemeSettings( vgui::IScheme *pScheme );
-
-	void PaintBackground();
 
 	// BEG: Added by Mulchman
 	// finds the player in the scoreboard
 	int FindItemIDForPlayerIndex(int playerIndex);
 	int FindPlayerIndexForItemID( int iItemID );
 	// END: Added by Mulchman
-
-	//int m_iNumTeams;
 
 	vgui::SectionedListPanel *m_pPlayerList;
 
@@ -146,8 +140,6 @@ protected:
 	int	m_HLTVSpectators;
 	int m_ReplaySpectators;
 	float m_fNextUpdateTime;
-
-	vgui::Label* m_pMapName;		// |-- Mulch: map name
 
 	void MoveLabelToFront(const char *textEntryName);
 	void MoveToCenterOfScreen();
@@ -163,19 +155,26 @@ private:
 	int			m_iPlayerIndexSymbol;
 	int			m_iDesiredHeight;
 	ButtonCode_t m_nCloseKey;
+	vgui::Label	*m_pMapName;		// |-- Mulch: map name
+
+	void PaintBackground();
 
 	// BEG: Added by Mulchman for stuff
 	ButtonCode_t m_nJumpKey;
 
+	static bool StaticPlayerSortFunc_Score(vgui::SectionedListPanel *list, int itemID1, int itemID2);
+	static bool StaticPlayerSortFunc_Name(vgui::SectionedListPanel *list, int itemID1, int itemID2);
+
 	// methods
 	void FillScoreBoard();
 	bool NeedToSortTeams(void) const;
-	int  FindSectionByTeam(int iTeam) const;
+	int FindSectionByTeam(int iTeam) const;
+	void AddSection( int teamType, int teamNumber ); // add a new section header for a team
+	void UpdateHeaders( void );
 
-protected:
 	ScoreboardSection_s m_hSections[SCOREBOARD_NUMSECTIONS];
 
-	virtual void OnKeyCodePressed(vgui::KeyCode code);
+	void OnKeyCodePressed(vgui::KeyCode code);
 
 private:
 	MESSAGE_FUNC_PARAMS(OnItemSelected, "ItemSelected", data);

@@ -94,7 +94,11 @@ void C_EnvScreenOverlay::PostDataUpdate( DataUpdateType_t updateType )
 	{
 		for ( int i = 0; i < MAX_SCREEN_OVERLAYS; ++i )
 		{
+#ifndef FF
+			if ( m_iszOverlayNames[ i ][ 0 ] )
+#else
 			if ( m_iszOverlayNames[ i ] && m_iszOverlayNames[ i ][ 0 ] )
+#endif
 			{
 				materials->FindMaterial( m_iszOverlayNames[ i ], TEXTURE_GROUP_CLIENT_EFFECTS, false );
 			}
@@ -146,7 +150,11 @@ void C_EnvScreenOverlay::HandleOverlaySwitch( void )
 //-----------------------------------------------------------------------------
 void C_EnvScreenOverlay::StartCurrentOverlay( void )
 {
+#ifndef FF
+	if ( m_iCurrentOverlay == MAX_SCREEN_OVERLAYS || !m_iszOverlayNames[m_iCurrentOverlay][0] )
+#else
 	if ( m_iCurrentOverlay == MAX_SCREEN_OVERLAYS || !m_iszOverlayNames[m_iCurrentOverlay] || !m_iszOverlayNames[m_iCurrentOverlay][0] )
+#endif
 	{
 		// Hit the end of our overlays, so stop.
 		m_flStartTime = 0;

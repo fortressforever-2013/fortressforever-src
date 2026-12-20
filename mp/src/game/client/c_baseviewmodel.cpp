@@ -32,10 +32,10 @@
 // NVNT haptics system interface
 #include "haptics/ihaptics.h"
 
-
+#ifdef FF
 #include "iinput.h"
-
 #include "c_ff_player.h"
+#endif
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
@@ -327,10 +327,11 @@ int C_BaseViewModel::DrawModel( int flags )
 		GetColorModulation( color );
 		render->SetColorModulation(	color );
 	}
-		
-	//C_BasePlayer *pPlayer = C_BasePlayer::GetLocalPlayer();
-	// use the owner of the weapon instead of the local player so it works universally (for spectators, etc)
+#ifndef FF
+	C_BasePlayer *pPlayer = C_BasePlayer::GetLocalPlayer();
+#else	// use the owner of the weapon instead of the local player so it works universally (for spectators, etc)
 	C_FFPlayer* pPlayer = ToFFPlayer(GetOwner());
+#endif
 	C_BaseCombatWeapon *pWeapon = GetOwningWeapon();
 
 #ifdef TF_CLIENT_DLL
@@ -345,9 +346,11 @@ int C_BaseViewModel::DrawModel( int flags )
 
 	int ret;
 	// If the local player's overriding the viewmodel rendering, let him do it
-	// Jon: override if we have an override material
-	//if ( pPlayer && pPlayer->IsOverridingViewmodel() )
+#ifndef FF	// Jon: override if we have an override material
+	if ( pPlayer && pPlayer->IsOverridingViewmodel() )
+#else
 	if ((pPlayer && pPlayer->IsOverridingViewmodel()) || (pPlayer && m_pOverrideMaterial))
+#endif
 	{
 		ret = pPlayer->DrawOverriddenViewmodel( this, flags );
 	}
@@ -406,6 +409,7 @@ int C_BaseViewModel::InternalDrawModel( int flags )
 //-----------------------------------------------------------------------------
 int C_BaseViewModel::DrawOverriddenViewmodel( int flags )
 {
+#ifdef FF
 	C_FFPlayer* pPlayer = ToFFPlayer(GetOwner());
 	if (pPlayer)
 	{
@@ -432,7 +436,7 @@ int C_BaseViewModel::DrawOverriddenViewmodel( int flags )
 			}
 		}
 	}
-
+#endif
 	return BaseClass::DrawModel( flags );
 }
 

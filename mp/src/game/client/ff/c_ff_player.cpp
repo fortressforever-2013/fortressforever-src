@@ -78,6 +78,9 @@ extern ConVar cl_ffdlight_flashlight;
 //static ConVar conc_test( "ffdev_concuss_test", "0", 0, "Show conced decals" );
 // <-- Mirv: Conc stuff
 
+// Copied here from c_baseplayer.cpp -> Defrag
+#define FLASHLIGHT_DISTANCE		1000
+
 //static ConVar render_mode( "ffdev_rendermode", "0", FCVAR_CLIENTDLL | FCVAR_CHEAT );
 static ConVar decap_test("ffdev_decaptest", "0", FCVAR_CLIENTDLL | FCVAR_CHEAT);
 

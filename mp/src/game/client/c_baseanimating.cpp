@@ -54,7 +54,6 @@
 #include "replay/replay_ragdoll.h"
 #include "studio_stats.h"
 #include "tier1/callqueue.h"
-#include "view_scene.h"
 
 #ifdef TF_CLIENT_DLL
 #include "c_tf_player.h"
@@ -62,17 +61,20 @@
 #include "tf_gamerules.h"
 #endif
 
-#include "ff_mathackman.h"
-#include "c_ff_player.h"
-
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 
 static ConVar cl_SetupAllBones( "cl_SetupAllBones", "0" );
 ConVar r_sequence_debug( "r_sequence_debug", "" );
 
+#ifdef FF_CLIENT_DLL
+#include "view_scene.h"
+#include "ff_mathackman.h"
+#include "c_ff_player.h"
+
 // dlight scale
 extern ConVar cl_ffdlight_muzzle;
+#endif
 
 // If an NPC is moving faster than this, he should play the running footstep sound
 const float RUN_SPEED_ESTIMATE_SQR = 150.0f * 150.0f;
@@ -733,12 +735,12 @@ C_BaseAnimating::C_BaseAnimating() :
 	m_iAccumulatedBoneMask = 0;
 #endif
 
-	// ff dlights
+#ifdef FF	// ff dlights
 	m_colorMuzzleDLight.r = 255;
 	m_colorMuzzleDLight.g = 192;
 	m_colorMuzzleDLight.b = 64;
 	m_colorMuzzleDLight.exponent = 5;
-	// ff dlights
+#endif	// ff dlights
 
 	m_pStudioHdr = NULL;
 	m_hStudioHdr = MDLHANDLE_INVALID;
@@ -759,6 +761,7 @@ C_BaseAnimating::C_BaseAnimating() :
 	m_flOldCycle = 0;
 }
 
+#ifdef FF
 // Finds the specified material to use as the override material
 // MATERIAL SHOULD BE PRECACHED ELSEWHERE
 void C_BaseAnimating::FindOverrideMaterial(char const* pMaterialName, const char* pTextureGroupName, bool complain, const char* pComplainPrefix)
@@ -793,6 +796,7 @@ void C_BaseAnimating::ReleaseOverrideMaterial(char const* pMaterialName)
 	m_pOverrideMaterial->DecrementReferenceCount();
 	m_pOverrideMaterial = NULL;
 }
+#endif
 
 //-----------------------------------------------------------------------------
 // Purpose: cleanup
@@ -802,10 +806,10 @@ C_BaseAnimating::~C_BaseAnimating()
 	int i = g_PreviousBoneSetups.Find( this );
 	if ( i != -1 )
 		g_PreviousBoneSetups.FastRemove( i );
-
+#ifdef FF
 	if (m_pOverrideMaterial)
 		ReleaseOverrideMaterial();
-
+#endif
 	TermRopes();
 
 	Assert( !m_pRagdoll );
@@ -1213,7 +1217,9 @@ CStudioHdr *C_BaseAnimating::OnNewModel()
 		AddEFlags( EFL_USE_PARTITION_WHEN_NOT_SOLID );
 	}
 
+#ifdef FF
 	_mathackman.AddMathackModel(GetModelIndex());
+#endif
 
 	// Most entities clear out their sequences when they change models on the server, but 
 	// not all entities network down their m_nSequence (like multiplayer game player entities), 
@@ -3205,10 +3211,10 @@ int C_BaseAnimating::DrawModel( int flags )
 	VPROF_BUDGET( "C_BaseAnimating::DrawModel", VPROF_BUDGETGROUP_MODEL_RENDERING );
 	if ( !m_bReadyToDraw )
 		return 0;
-
+#ifdef FF
 	if (C_FFPlayer::GetLocalFFPlayer() && (C_FFPlayer::GetLocalFFPlayer())->m_bMathackDetected)
 		return 0;
-
+#endif
 	int drawn = 0;
 
 #ifdef TF_CLIENT_DLL
@@ -3333,16 +3339,17 @@ bool C_BaseAnimating::OnInternalDrawModel( ClientModelRenderInfo_t *pInfo )
 //-----------------------------------------------------------------------------
 void C_BaseAnimating::DoInternalDrawModel( ClientModelRenderInfo_t *pInfo, DrawModelState_t *pState, matrix3x4_t *pBoneToWorldArray )
 {
-	// allow overriding of materials for any entity derived from C_BaseAnimating
+#ifdef FF	// allow overriding of materials for any entity derived from C_BaseAnimating
 	StartMaterialOverride();
-
+#endif
 	if ( pState)
 	{
 		modelrender->DrawModelExecute( *pState, *pInfo, pBoneToWorldArray );
 	}
 
-	// stop overriding so every model isn't drawn with the override material
+#ifdef FF	// stop overriding so every model isn't drawn with the override material
 	StopMaterialOverride();
+#endif
 
 	if ( vcollide_wireframe.GetBool() )
 	{
@@ -3539,6 +3546,7 @@ int C_BaseAnimating::InternalDrawModel( int flags )
 	return bMarkAsDrawn;
 }
 
+#ifdef FF
 // starts overriding the material of the model being drawn
 void C_BaseAnimating::StartMaterialOverride()
 {
@@ -3565,6 +3573,7 @@ void C_BaseAnimating::StopMaterialOverride()
 	if (m_pOverrideMaterial)
 		modelrender->ForcedMaterialOverride(NULL);
 }
+#endif
 
 extern ConVar muzzleflash_light;
 
@@ -3588,7 +3597,7 @@ void C_BaseAnimating::ProcessMuzzleFlashEvent()
 			QAngle dummyAngles;
 			GetAttachment( 1, vAttachment, dummyAngles );
 
-			// Make an elight
+#ifdef FF	// Make an elight
 			//dlight_t *el = effects->CL_AllocElight( LIGHT_INDEX_MUZZLEFLASH + index );
 			//el->origin = vAttachment;
 			//el->radius = random->RandomInt( 32, 64 ); 
@@ -3635,6 +3644,7 @@ void C_BaseAnimating::ProcessMuzzleFlashEvent()
 				//dl->color.exponent = colorDLight.exponent;// 5/*ffdev_muzzleflash_light_color_e.GetFloat()*/; // essentially the brightness...also determines the gradient, basically
 				dl->color = colorDLight;
 			}
+#endif
 		}
 	}
 }

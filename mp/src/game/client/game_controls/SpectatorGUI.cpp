@@ -44,11 +44,13 @@
 void AddSubKeyNamed( KeyValues *pKeys, const char *pszName );
 #endif
 
+#ifdef FF_CLIENT_DLL
 #include "c_ff_team.h"
 #include "ff_gamerules.h"
 #include "ff_utils.h"
 
 #include "ff_hud_chat.h" // custom team colors
+#endif
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"

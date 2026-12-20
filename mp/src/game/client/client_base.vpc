@@ -450,7 +450,7 @@ $Project
 		$File	"studio_stats.h"
 		$File	"$SRCDIR\game\shared\takedamageinfo.cpp"
 		$File	"$SRCDIR\game\shared\teamplay_gamerules.cpp"
-		//$File	"$SRCDIR\game\shared\teamplayroundbased_gamerules.cpp"
+		$File	"$SRCDIR\game\shared\teamplayroundbased_gamerules.cpp"	[!$FF]
 		$File	"$SRCDIR\game\shared\test_ehandle.cpp"
 		$File	"text_message.cpp"
 		$File	"texturescrollmaterialproxy.cpp"
@@ -647,7 +647,7 @@ $Project
 			$File	"game_controls\basemodelpanel.h"
 			$File	"game_controls\basemodel_panel.cpp"
 			$File	"game_controls\basemodel_panel.h"
-			$File	"game_controls\clientscoreboarddialog.cpp"
+			$File	"game_controls\ClientScoreBoardDialog.cpp"
 			$File	"game_controls\commandmenu.cpp"
 			$File	"game_controls\intromenu.cpp"
 			$File	"game_controls\MapOverview.cpp"
@@ -1202,7 +1202,7 @@ $Project
 		$File	"$SRCDIR\game\shared\sun_shared.h"
 		$File	"$SRCDIR\game\shared\takedamageinfo.h"
 		$File	"$SRCDIR\game\shared\teamplay_gamerules.h"
-		//$File	"$SRCDIR\game\shared\teamplayroundbased_gamerules.h"
+		$File	"$SRCDIR\game\shared\teamplayroundbased_gamerules.h"	[!$FF]
 		$File	"$SRCDIR\game\shared\tempentity.h"
 		$File	"$SRCDIR\game\shared\touchlink.h"
 		$File	"$SRCDIR\game\shared\usercmd.h"

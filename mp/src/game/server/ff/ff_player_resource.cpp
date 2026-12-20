@@ -80,6 +80,8 @@ void CFFPlayerResource::UpdateDisconnectedPlayer( int iIndex )
 void CFFPlayerResource::Spawn( void )
 {
 	BaseClass::Spawn();
+
+	m_bIsIntermission = false;
 }
 extern bool Server_IsIntermission();
 
@@ -94,8 +96,6 @@ void CFFPlayerResource::Init( int iIndex )
 	m_iClass.Set( iIndex, 0 );	// |-- Mirv: Current class
 	m_iChannel.Set( iIndex, 0 );	// |-- Mirv: Channel info
 	m_iAssists.Set( iIndex, 0 );
-
-	m_bIsIntermission = false;
 }
 
 
@@ -104,7 +104,11 @@ void CFFPlayerResource::Init( int iIndex )
 //-----------------------------------------------------------------------------
 void CFFPlayerResource::ResourceThink( void )
 {
-	BaseClass::ResourceThink();
+	m_nUpdateCounter++;
+
+	UpdatePlayerData();
 
 	m_bIsIntermission = Server_IsIntermission();
+
+	SetNextThink( gpGlobals->curtime + 0.1f );
 }

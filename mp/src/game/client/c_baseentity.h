@@ -646,7 +646,9 @@ public:
 	virtual void ModifyEmitSoundParams( EmitSound_t &params );
 
 	void	EmitSound( const char *soundname, float soundtime = 0.0f, float *duration = NULL );  // Override for doing the general case of CPASAttenuationFilter( this ), and EmitSound( filter, entindex(), etc. );
+#ifdef FF
 	void	EmitSoundShared(const char* soundname, float soundtime = 0.0f, float* duration = NULL);  // Override for doing the general case of CPASAttenuationFilter( this ), and EmitSound( filter, entindex(), etc. );
+#endif
 	void	EmitSound( const char *soundname, HSOUNDSCRIPTHANDLE& handle, float soundtime = 0.0f, float *duration = NULL );  // Override for doing the general case of CPASAttenuationFilter( this ), and EmitSound( filter, entindex(), etc. );
 	void	StopSound( const char *soundname );
 	void	StopSound( const char *soundname, HSOUNDSCRIPTHANDLE& handle );
@@ -1101,7 +1103,9 @@ public:
 
 	// Sets physics parameters
 	void				SetFriction( float flFriction );
+#ifdef FF
 	float				GetFriction(void) const;
+#endif
 
 	void				SetGravity( float flGravity );
 	float				GetGravity( void ) const;
@@ -1222,7 +1226,7 @@ public:
 #ifdef _DEBUG
 	void FunctionCheck( void *pFunction, const char *name );
 
-	ENTITYFUNCPTR TouchSet( ENTITYFUNCPTR func, const char *name ) 
+	ENTITYFUNCPTR TouchSet( ENTITYFUNCPTR func, char *name ) 
 	{ 
 		//COMPILE_TIME_ASSERT( sizeof(func) == 4 );
 		m_pfnTouch = func; 
@@ -2063,10 +2067,12 @@ inline void C_BaseEntity::SetFriction( float flFriction )
 	m_flFriction = flFriction; 
 }
 
+#ifdef FF
 inline float C_BaseEntity::GetFriction() const
 {
 	return m_flFriction;
 }
+#endif
 
 inline void C_BaseEntity::SetGravity( float flGravity ) 
 { 

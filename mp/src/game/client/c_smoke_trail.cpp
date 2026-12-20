@@ -53,7 +53,7 @@ public:
 		return pParticle->m_flRoll;
 	}
 
-	// --> Mirv: Update colour too
+#ifdef FF	// --> Mirv: Update colour too
 	virtual Vector UpdateColor(const SimpleParticle* pParticle)
 	{
 		Vector	color;
@@ -67,7 +67,7 @@ public:
 
 		return color;
 	}
-	// <-- Mirv
+#endif	// <-- Mirv
 
 	//Alpha
 	virtual float UpdateAlpha( const SimpleParticle *pParticle )

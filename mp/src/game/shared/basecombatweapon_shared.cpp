@@ -1455,9 +1455,6 @@ bool CBaseCombatWeapon::Deploy( )
 	MDLCACHE_CRITICAL_SECTION();
 	bool bResult = DefaultDeploy( (char*)GetViewModel(), (char*)GetWorldModel(), GetDrawActivity(), (char*)GetAnimPrefix() );
 
-	// override pose parameters
-	PoseParameterOverride( false );
-
 	return bResult;
 }
 
@@ -1516,9 +1513,6 @@ bool CBaseCombatWeapon::Holster( CBaseCombatWeapon *pSwitchingTo )
 		if( m_bReloadHudHintDisplayed )
 			RescindReloadHudHint();
 	}
-
-	// reset pose parameters
-	PoseParameterOverride( true );
 
 	return true;
 }
@@ -2502,34 +2496,6 @@ Activity CBaseCombatWeapon::ActivityOverride( Activity baseAct, bool *pRequired 
 		}
 	}
 	return baseAct;
-}
-
-
-//-----------------------------------------------------------------------------
-// Purpose:
-//-----------------------------------------------------------------------------
-void CBaseCombatWeapon::PoseParameterOverride( bool bReset )
-{
-	CBaseCombatCharacter *pOwner = GetOwner();
-	if ( !pOwner )
-		return;
-
-	CStudioHdr *pStudioHdr = pOwner->GetModelPtr();
-	if ( !pStudioHdr )
-		return;
-	
-	int iCount = 0;
-	poseparamtable_t *pPoseParamList = PoseParamList( iCount );
-	if ( pPoseParamList )
-	{
-		for ( int i=0; i<iCount; ++i )
-		{
-			int iPoseParam = pOwner->LookupPoseParameter( pStudioHdr, pPoseParamList[i].pszName );
-		
-			if ( iPoseParam != -1 )
-				pOwner->SetPoseParameter( iPoseParam, bReset ? 0 : pPoseParamList[i].flValue );
-		}
-	}
 }
 
 

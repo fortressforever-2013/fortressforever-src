@@ -106,8 +106,6 @@ public:
 
 	void	SetAnimationExtension( const char *pExtension );
 
-	Class_T			Classify(void) { return CLASS_PLAYER; }
-
 	C_BaseViewModel		*GetViewModel( int viewmodelindex = 0, bool bObserverOK=true );
 	C_BaseCombatWeapon	*GetActiveWeapon( void ) const;
 	const char			*GetTracerType( void );
@@ -586,11 +584,9 @@ private:
 	friend class CHL2GameMovement;
 	friend class CDODGameMovement;
 	friend class CPortalGameMovement;
-#ifdef FF
-	// --> billdoor: allow access to private member variables from our player movement code
+#ifdef FF	// --> billdoor: allow access to private member variables from our player movement code
 	friend class CFFGameMovement;
-	// <-- billdoor: allow access to private member variables from our player movement code
-#endif
+#endif	// <-- billdoor: allow access to private member variables from our player movement code
 	// Accessors for gamemovement
 	float GetStepSize( void ) const { return m_Local.m_flStepSize; }
 

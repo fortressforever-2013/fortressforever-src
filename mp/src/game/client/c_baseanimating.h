@@ -26,7 +26,10 @@
 #include "ragdoll_shared.h"
 #include "tier0/threadtools.h"
 #include "datacache/idatacache.h"
+
+#ifdef FF
 #include "materialsystem/imaterial.h"
+#endif
 
 #define LIPSYNC_POSEPARAM_NAME "mouth"
 #define NUM_HITBOX_FIRES	10
@@ -494,13 +497,13 @@ public:
 	// Texture group to use
 	int								m_nSkin;
 
-	// Override Material (FF)
+#ifdef FF	// Override Material (FF)
 	IMaterial*						m_pOverrideMaterial;
 	virtual void					FindOverrideMaterial(char const* pMaterialName, const char* pTextureGroupName, bool complain = true, const char* pComplainPrefix = NULL);
 	virtual void					ReleaseOverrideMaterial(char const* pMaterialName = 0);
 	void							StartMaterialOverride();
 	void							StopMaterialOverride();
-
+#endif
 	// Object bodygroup
 	int								m_nBody;
 
@@ -509,9 +512,9 @@ public:
 
 	CSequenceTransitioner			m_SequenceTransitioner;
 
-	// --> FF
+#ifdef FF
 	ColorRGBExp32					m_colorMuzzleDLight;
-	// <-- FF
+#endif
 
 protected:
 	CIKContext						*m_pIk;

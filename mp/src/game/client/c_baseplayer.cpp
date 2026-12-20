@@ -61,7 +61,9 @@
 // NVNT haptics system interface
 #include "haptics/ihaptics.h"
 
+#ifdef FF
 #include "baseviewport.h"
+#endif
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
@@ -612,14 +614,14 @@ void C_BasePlayer::SetObserverTarget( EHANDLE hObserverTarget )
 		{
 			ResetToneMapping(1.0);
 		}
-
+#ifdef FF
 		//AfterShock: update spectator name when you change target
 		IViewPortPanel* spectator = gViewPortInterface->FindPanelByName(PANEL_SPECGUI);
 		if (spectator && spectator->IsVisible())
 		{
 			spectator->Update();
 		}
-
+#endif
 		// NVNT notify haptics of changed player
 		if ( haptics )
 			haptics->OnPlayerChanged();
@@ -1512,7 +1514,18 @@ void C_BasePlayer::CalcChaseCamView(Vector& eyeOrigin, QAngle& eyeAngles, float&
 	}
 
 	// QAngle tmpangles;
+#ifndef FF
+	Vector forward, viewpoint;
 
+	// GetObserverCamOrigin() returns ragdoll pos if player is ragdolled
+	Vector origin = target->GetObserverCamOrigin();
+
+	VectorAdd( origin, GetChaseCamViewOffset( target ), origin );
+
+	QAngle viewangles;
+
+	if ( GetObserverMode() == OBS_MODE_IN_EYE )
+#else
 	Vector forward = Vector(0, 0, 0);
 	Vector viewpoint = Vector(0, 0, 0);
 	Vector origin = Vector(0, 0, 0);
@@ -1547,6 +1560,7 @@ void C_BasePlayer::CalcChaseCamView(Vector& eyeOrigin, QAngle& eyeAngles, float&
 	QAngle viewangles;
 
 	if ( GetObserverMode() == OBS_MODE_IN_EYE && target->IsPlayer() )
+#endif
 	{
 		viewangles = eyeAngles;
 	}
@@ -2410,8 +2424,11 @@ void C_BasePlayer::PhysicsSimulate( void )
 		ctx->cmd.forwardmove = 0;
 		ctx->cmd.sidemove = 0;
 		ctx->cmd.upmove = 0;
-		// Jiggles: Don't block the USE key b/c we need it for squeek's training map (but still block everything else)
+#ifndef FF
+		ctx->cmd.buttons = 0;
+#else	// Jiggles: Don't block the USE key b/c we need it for squeek's training map (but still block everything else)
 		ctx->cmd.buttons &= IN_USE;
+#endif
 		ctx->cmd.impulse = 0;
 		//VectorCopy ( pl.v_angle, ctx->cmd.viewangles );
 	}

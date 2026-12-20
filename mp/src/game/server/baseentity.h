@@ -566,6 +566,7 @@ public:
 	virtual bool			CanClipOwnerEntity() const { return false; }
 	virtual bool			CanClipPlayer() const { return true; }
 #endif
+
 	// Only CBaseEntity implements these. CheckTransmit calls the virtual ShouldTransmit to see if the
 	// entity wants to be sent. If so, it calls SetTransmit, which will mark any dependents for transmission too.
 	virtual int				ShouldTransmit( const CCheckTransmitInfo *pInfo );
@@ -646,6 +647,7 @@ public:
 
 	// Activate - called for each entity after each load game and level load
 	virtual void Activate( void );
+
 #ifdef FF
 	// Called once per frame after the server frame loop has finished and after all messages being
 	//  sent to clients have been sent.
@@ -684,8 +686,9 @@ private:
 	void		TransformStepData_ParentToParent( CBaseEntity *pOldParent, CBaseEntity *pNewParent );
 	void		TransformStepData_ParentToWorld( CBaseEntity *pParent );
 
-
 public:
+
+
 	int			GetSpawnFlags( void ) const;
 	void		AddSpawnFlags( int nFlags );
 	void		RemoveSpawnFlags( int nFlags );
@@ -1051,9 +1054,6 @@ public:
 	virtual bool	IsBaseTrain( void ) const { return false; }
 	bool			IsBSPModel() const;
 	bool			IsCombatCharacter() { return MyCombatCharacterPointer() == NULL ? false : true; }
-#ifdef FF
-	virtual
-#endif
 	bool			IsInWorld( void ) const;
 	virtual bool	IsCombatItem( void ) const { return false; }
 
@@ -1072,7 +1072,7 @@ public:
 	int				GetTeamNumber( void ) const;		// Get the Team number of the team this entity is on
 	virtual void	ChangeTeam( int iTeamNum );			// Assign this entity to a team.
 	bool			IsInTeam( CTeam *pTeam ) const;		// Returns true if this entity's in the specified team
-	bool			InSameTeam( CBaseEntity *pEntity ) const;	// Returns true if the specified entity is on the same team as this one
+	bool			InSameTeam( const CBaseEntity *pEntity ) const;	// Returns true if the specified entity is on the same team as this one
 	bool			IsInAnyTeam( void ) const;			// Returns true if this entity is in any team
 	const char		*TeamID( void ) const;				// Returns the name of the team this entity is on.
 
@@ -1811,7 +1811,7 @@ private:
 	EHANDLE			m_pBlocker;
 
 	// was pev->gravity;
-	float			m_flGravity;  // rename to m_flGravityScale;
+	CNetworkVar( float, m_flGravity );  // rename to m_flGravityScale;
 	// was pev->friction
 	CNetworkVarForDerived( float, m_flFriction );
 	CNetworkVar( float, m_flElasticity );
@@ -2768,8 +2768,10 @@ inline void CBaseEntity::FireBullets( int cShots, const Vector &vecSrc,
 #define SetThink( a ) ThinkSet( static_cast <void (CBaseEntity::*)(void)> (a), 0, NULL )
 #define SetContextThink( a, b, context ) ThinkSet( static_cast <void (CBaseEntity::*)(void)> (a), (b), context )
 
+#ifndef _DEBUG
 #define SetMoveDone( a ) \
 		(void)(m_pfnMoveDone = static_cast <void (CBaseEntity::*)(void)> (a))
+#endif
 
 
 inline bool FClassnameIs(CBaseEntity *pEntity, const char *szClassname)

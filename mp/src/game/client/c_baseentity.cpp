@@ -471,7 +471,9 @@ BEGIN_RECV_TABLE_NOBASE(C_BaseEntity, DT_BaseEntity)
 	RecvPropEHandle( RECVINFO(m_hEffectEntity) ),
 	RecvPropInt( RECVINFO_NAME(m_hNetworkMoveParent, moveparent), 0, RecvProxy_IntToMoveParent ),
 	RecvPropInt( RECVINFO( m_iParentAttachment ) ),
+#ifdef FF
 	RecvPropInt( RECVINFO(m_takedamage), 0 ),
+#endif
 
 	RecvPropInt( "movetype", 0, SIZEOF_IGNORE, 0, RecvProxy_MoveType ),
 	RecvPropInt( "movecollide", 0, SIZEOF_IGNORE, 0, RecvProxy_MoveCollide ),
@@ -1099,6 +1101,27 @@ bool C_BaseEntity::Init( int entnum, int iSerialNum )
 
 	index = entnum;
 
+	if ( this->IsPlayer() )
+	{
+		// Josh: If we ever have a player that could ever cause us
+		// an out of bounds access to any player sized arrays.
+		// Just get out now!
+		//
+		// All these issues should be bounds checked now anyway,
+		// but I'd much rather be safe than sorry here.
+		//
+		// Additionally, make sure we aren't 0 or negative,
+		// the player CANNOT be worldspawn.
+		// Someone is going to try that to get an extra player and frog something up!
+		// 
+		// Player index is entindex - 1.
+		// MAX_PLAYERS_ARRAY_SAFE is MAX_PLAYERS + 1.
+		if ( index <= 0 || index >= MAX_PLAYERS_ARRAY_SAFE )
+		{
+			Warning("Player with out of bounds entindex! Got: %d Expected to be in inclusive range: %d - %d\n", index, 1, MAX_PLAYERS );
+			return false;
+		}
+	}
 
 	cl_entitylist->AddNetworkableEntity( GetIClientUnknown(), entnum, iSerialNum );
 
@@ -2057,10 +2080,10 @@ void C_BaseEntity::UpdatePartitionListEntry()
 		list |= PARTITION_CLIENT_SOLID_EDICTS;
 	else if (shouldCollide == ENTITY_SHOULD_RESPOND)
 		list |= PARTITION_CLIENT_RESPONSIVE_EDICTS;
-	// HACKHACK: Fix to allow laser beam to shine off ragdolls
+#ifdef FF	// HACKHACK: Fix to allow laser beam to shine off ragdolls
 	else if (shouldCollide == ENTITY_SHOULD_COLLIDE_RESPOND)
 		list |= PARTITION_CLIENT_SOLID_EDICTS | PARTITION_CLIENT_RESPONSIVE_EDICTS;
-
+#endif
 	// add the entity to the KD tree so we will collide against it
 	::partition->RemoveAndInsert( PARTITION_CLIENT_SOLID_EDICTS | PARTITION_CLIENT_RESPONSIVE_EDICTS | PARTITION_CLIENT_NON_STATIC_EDICTS, list, CollisionProp()->GetPartitionHandle() );
 }
@@ -3706,7 +3729,9 @@ void C_BaseEntity::AddBrushModelDecal( const Ray_t& ray, const Vector& decalCent
 		model, GetAbsOrigin(), GetAbsAngles(), decalCenter, 0, 0 );
 }
 
+#ifdef FF
 extern ConVar	ffdev_disableentitydecals;
+#endif
 
 //-----------------------------------------------------------------------------
 // A method to apply a decal to an entity
@@ -3714,11 +3739,13 @@ extern ConVar	ffdev_disableentitydecals;
 void C_BaseEntity::AddDecal( const Vector& rayStart, const Vector& rayEnd,
 		const Vector& decalCenter, int hitbox, int decalIndex, bool doTrace, trace_t& tr, int maxLODToDecal )
 {
+#ifdef FF
 	if (ffdev_disableentitydecals.GetBool())
 	{
 		if (Classify() != CLASS_NONE && Classify() < NUM_AI_CLASSES)
 			return;
 	}
+#endif
 
 	Ray_t ray;
 	ray.Init( rayStart, rayEnd );

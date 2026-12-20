@@ -122,6 +122,8 @@ CFFClientScoreBoardDialog::CFFClientScoreBoardDialog( IViewPort *pViewPort ) : C
 	m_iPlayerIndexSymbol = KeyValuesSystem()->GetSymbolForString("playerIndex");
 	m_nCloseKey = BUTTON_CODE_INVALID;
 
+	//memset(s_ChannelImage, 0x0, sizeof( s_ChannelImage ) ); // |-- Mirv: Voice channels
+
 	// initialize dialog
 	SetProportional(true);
 	SetKeyBoardInputEnabled(false);
@@ -142,7 +144,7 @@ CFFClientScoreBoardDialog::CFFClientScoreBoardDialog( IViewPort *pViewPort ) : C
 	m_pMapName = new Label(this, "MapName", GetFormattedMapName());
 
 	m_pPlayerList = new SectionedListPanel(this, "PlayerList");
-	//m_pPlayerList->SetVerticalScrollbar(false);
+	m_pPlayerList->SetVerticalScrollbar(true);
 
 	LoadControlSettings("Resource/UI/ScoreBoard.res");
 	m_iDesiredHeight = GetTall();
@@ -173,7 +175,7 @@ void CFFClientScoreBoardDialog::OnCommand( const char *command )
 	// Update straight away
 	Update();
 
-	BaseClass::OnCommand(command);
+	BaseClass::OnCommand( command );
 }
 // <-- Mirv: Catches the set channel button
 
@@ -281,7 +283,7 @@ void CFFClientScoreBoardDialog::ApplySchemeSettings( IScheme *pScheme )
 //-----------------------------------------------------------------------------
 void CFFClientScoreBoardDialog::PostApplySchemeSettings( vgui::IScheme *pScheme )
 {
-#ifndef FF	// --> Mirv: Image resizing made things a mess
+	// --> Mirv: Image resizing made things a mess
 	// resize the images to our resolution
 	for (int i = 0; i < m_pImageList->GetImageCount(); i++ )
 	{
@@ -289,7 +291,6 @@ void CFFClientScoreBoardDialog::PostApplySchemeSettings( vgui::IScheme *pScheme 
 		m_pImageList->GetImage(i)->GetSize(wide, tall);
 		m_pImageList->GetImage(i)->SetSize(scheme()->GetProportionalScaledValueEx( GetScheme(),wide), scheme()->GetProportionalScaledValueEx( GetScheme(),tall));
 	}
-#endif	// <-- Mirv: Image resizing made things a mess
 
 	m_pPlayerList->SetImageList( m_pImageList, false );
 	m_pPlayerList->SetVisible( true );
@@ -420,14 +421,6 @@ void CFFClientScoreBoardDialog::Update( void )
 }
 
 //-----------------------------------------------------------------------------
-// Purpose: Sort all the teams
-//-----------------------------------------------------------------------------
-void CFFClientScoreBoardDialog::UpdateTeamInfo()
-{
-// TODO: work out a sorting algorithm for team display for TF2
-}
-
-//-----------------------------------------------------------------------------
 // Purpose: Finds what section a team is in
 //-----------------------------------------------------------------------------
 int CFFClientScoreBoardDialog::FindSectionByTeam( int iTeam ) const
@@ -524,129 +517,122 @@ void CFFClientScoreBoardDialog::AddHeader()
 	// part is commented out as the team values are already set by the sort
 	// (or by the initial creation of the scoreboard)
 
-	int iSection = 0;
-	m_hSections[ iSection ].m_iTeam = AddSection( TYPE_BLANK, iSection );		// 0
+	//int iSection = 0;
+	AddSection( TYPE_BLANK, 0 );		// 0
 
-	iSection++;
-	m_hSections[ iSection ].m_iTeam = AddSection( TYPE_HEADER, iSection );		// 1
+	AddSection( TYPE_HEADER, 1 );		// 1
 
-	iSection++;
-	/*m_hSections[ iSection ].m_iTeam =*/ AddSection( TYPE_TEAM, iSection );		// 2
+	/*m_hSections[ iSection ].m_iTeam =*/ AddSection( TYPE_TEAM, 2 );		// 2
 
-	iSection++;
-	/*m_hSections[ iSection ].m_iTeam =*/ AddSection( TYPE_TEAM, iSection );		// 3
+	/*m_hSections[ iSection ].m_iTeam =*/ AddSection( TYPE_TEAM, 3 );		// 3
 
-	iSection++;
-	/*m_hSections[ iSection ].m_iTeam =*/ AddSection( TYPE_TEAM, iSection );		// 4
+	/*m_hSections[ iSection ].m_iTeam =*/ AddSection( TYPE_TEAM, 4 );		// 4
 
-	iSection++;
-	/*m_hSections[ iSection ].m_iTeam =*/ AddSection( TYPE_TEAM, iSection );		// 5
+	/*m_hSections[ iSection ].m_iTeam =*/ AddSection( TYPE_TEAM, 5 );		// 5
 
-	iSection++;
-	m_hSections[ iSection ].m_iTeam = AddSection( TYPE_SPECTATORS, iSection );	// 6
+	AddSection( TYPE_SPECTATORS, 6 );	// 6
 
-	iSection++;
-	m_hSections[ iSection ].m_iTeam = AddSection( TYPE_NOTEAM, iSection );	// 7
+	AddSection( TYPE_NOTEAM, 7 );	// 7
 }
 
 //-----------------------------------------------------------------------------
 // Purpose: Adds a new section to the scoreboard (i.e the team header)
 //-----------------------------------------------------------------------------
-int CFFClientScoreBoardDialog::AddSection(int iType, int iSection)
+void CFFClientScoreBoardDialog::AddSection(int teamType, int teamNumber)
 {
 
 	int iRetval = -1;
 
-	switch (iType)
+	switch (teamType)
 	{
 		case TYPE_BLANK:
 		{
-			m_pPlayerList->AddSection( iSection, "" );
-			m_pPlayerList->SetSectionAlwaysVisible( iSection );
-			m_pPlayerList->AddColumnToSection( iSection, "name", "", 0, scheme()->GetProportionalScaledValue( NAME_WIDTH ) );
+			m_pPlayerList->AddSection( teamNumber, "" );
+			m_pPlayerList->SetSectionAlwaysVisible( teamNumber );
+			m_pPlayerList->AddColumnToSection( teamNumber, "name", "", 0, scheme()->GetProportionalScaledValue( NAME_WIDTH ) );
 			break;
 		}
 		case TYPE_HEADER:
 		{
-			m_pPlayerList->AddSection( iSection, "" );
-			m_pPlayerList->SetSectionAlwaysVisible( iSection );
-			m_pPlayerList->AddColumnToSection( iSection, "name" , "#FF_PlayerName" , 0 , scheme()->GetProportionalScaledValue( NAME_WIDTH ) );
-			m_pPlayerList->AddColumnToSection( iSection, "class" , "#FF_PlayerClass" , 0 , scheme()->GetProportionalScaledValue( CLASS_WIDTH ) );	// |-- Mirv: Current class
-			m_pPlayerList->AddColumnToSection( iSection, "fortpoints" , "#FF_PlayerFortPoints" , 0, scheme()->GetProportionalScaledValue( FORTPOINTS_WIDTH ) );
-			m_pPlayerList->AddColumnToSection( iSection, "score" , "#FF_PlayerScore" , 0, scheme()->GetProportionalScaledValue( SCORE_WIDTH ) );
-			m_pPlayerList->AddColumnToSection( iSection, "deaths" , "#FF_PlayerDeath" , 0, scheme()->GetProportionalScaledValue( DEATH_WIDTH ) );
-			m_pPlayerList->AddColumnToSection( iSection, "assists" , "#FF_PlayerAssist" , 0, scheme()->GetProportionalScaledValue( ASSIST_WIDTH ) );
-			m_pPlayerList->AddColumnToSection( iSection, "ping" , "#FF_PlayerPing" , 0, scheme()->GetProportionalScaledValue( PING_WIDTH ) );
-			m_pPlayerList->AddColumnToSection( iSection, "voice" , "#FF_PlayerVoice" , SectionedListPanel::COLUMN_IMAGE | SectionedListPanel::COLUMN_CENTER, scheme( )->GetProportionalScaledValue( VOICE_WIDTH ) );
-			//m_pPlayerList->AddColumnToSection( iSection, "channel" , "#FF_PlayerChannel" , SectionedListPanel::COLUMN_IMAGE | SectionedListPanel::COLUMN_CENTER, /*scheme( )->GetProportionalScaledValue(*/ CHANNEL_WIDTH /*)*/ );	// |-- Mirv: This should fix the messed up gfx settings
+			m_pPlayerList->AddSection( teamNumber, "" );
+			m_pPlayerList->SetSectionAlwaysVisible( teamNumber );
+			m_pPlayerList->AddColumnToSection( teamNumber, "name" , "#FF_PlayerName" , 0 , scheme()->GetProportionalScaledValue( NAME_WIDTH ) );
+			m_pPlayerList->AddColumnToSection( teamNumber, "class" , "#FF_PlayerClass" , 0 , scheme()->GetProportionalScaledValue( CLASS_WIDTH ) );	// |-- Mirv: Current class
+			m_pPlayerList->AddColumnToSection( teamNumber, "fortpoints" , "#FF_PlayerFortPoints" , 0, scheme()->GetProportionalScaledValue( FORTPOINTS_WIDTH ) );
+			m_pPlayerList->AddColumnToSection( teamNumber, "score" , "#FF_PlayerScore" , 0, scheme()->GetProportionalScaledValue( SCORE_WIDTH ) );
+			m_pPlayerList->AddColumnToSection( teamNumber, "deaths" , "#FF_PlayerDeath" , 0, scheme()->GetProportionalScaledValue( DEATH_WIDTH ) );
+			m_pPlayerList->AddColumnToSection( teamNumber, "assists" , "#FF_PlayerAssist" , 0, scheme()->GetProportionalScaledValue( ASSIST_WIDTH ) );
+			m_pPlayerList->AddColumnToSection( teamNumber, "ping" , "#FF_PlayerPing" , 0, scheme()->GetProportionalScaledValue( PING_WIDTH ) );
+			m_pPlayerList->AddColumnToSection( teamNumber, "voice" , "#FF_PlayerVoice" , SectionedListPanel::COLUMN_IMAGE | SectionedListPanel::COLUMN_CENTER, scheme( )->GetProportionalScaledValue( VOICE_WIDTH ) );
+			//m_pPlayerList->AddColumnToSection( teamNumber, "channel" , "#FF_PlayerChannel" , SectionedListPanel::COLUMN_IMAGE | SectionedListPanel::COLUMN_CENTER, /*scheme( )->GetProportionalScaledValue(*/ CHANNEL_WIDTH /*)*/ );	// |-- Mirv: This should fix the messed up gfx settings
 			break;
 		}
 		case TYPE_TEAM:
 		{
-			m_pPlayerList->AddSection( iSection, "", StaticPlayerSortFunc_Score );
-			//m_pPlayerList->SetSectionAlwaysVisible( iSection );
+			m_pPlayerList->AddSection( teamNumber, "", StaticPlayerSortFunc_Score );
+			//m_pPlayerList->SetSectionAlwaysVisible( teamNumber );
 
 
 		if (ShowAvatars())
 		{
-			m_pPlayerList->AddColumnToSection(iSection, "avatar", "", SectionedListPanel::COLUMN_IMAGE, scheme()->GetProportionalScaledValue( AVATAR_WIDTH ));
+			m_pPlayerList->AddColumnToSection(teamNumber, "avatar", "", SectionedListPanel::COLUMN_IMAGE, scheme()->GetProportionalScaledValue( AVATAR_WIDTH ));
 		}
 
-			m_pPlayerList->AddColumnToSection( iSection, "name", "#FF_Team", 0, scheme()->GetProportionalScaledValue( NAME_WIDTH ) );
-			m_pPlayerList->AddColumnToSection( iSection, "class", "", 0, scheme()->GetProportionalScaledValue( CLASS_WIDTH ) );	// |-- Mirv: Current class
-			m_pPlayerList->AddColumnToSection( iSection, "fortpoints", "", 0, scheme()->GetProportionalScaledValue( FORTPOINTS_WIDTH ) );
-			m_pPlayerList->AddColumnToSection( iSection, "score", "", 0, scheme()->GetProportionalScaledValue( SCORE_WIDTH ) );
-			m_pPlayerList->AddColumnToSection( iSection, "deaths", "", 0, scheme()->GetProportionalScaledValue( DEATH_WIDTH ) );
-			m_pPlayerList->AddColumnToSection( iSection, "assists", "", 0, scheme()->GetProportionalScaledValue( ASSIST_WIDTH ) );
-			m_pPlayerList->AddColumnToSection( iSection, "ping", "", 0, scheme()->GetProportionalScaledValue( PING_WIDTH ) );
+			m_pPlayerList->AddColumnToSection( teamNumber, "name", "#FF_Team", 0, scheme()->GetProportionalScaledValue( NAME_WIDTH ) );
+			m_pPlayerList->AddColumnToSection( teamNumber, "class", "", 0, scheme()->GetProportionalScaledValue( CLASS_WIDTH ) );	// |-- Mirv: Current class
+			m_pPlayerList->AddColumnToSection( teamNumber, "fortpoints", "", 0, scheme()->GetProportionalScaledValue( FORTPOINTS_WIDTH ) );
+			m_pPlayerList->AddColumnToSection( teamNumber, "score", "", 0, scheme()->GetProportionalScaledValue( SCORE_WIDTH ) );
+			m_pPlayerList->AddColumnToSection( teamNumber, "deaths", "", 0, scheme()->GetProportionalScaledValue( DEATH_WIDTH ) );
+			m_pPlayerList->AddColumnToSection( teamNumber, "assists", "", 0, scheme()->GetProportionalScaledValue( ASSIST_WIDTH ) );
+			m_pPlayerList->AddColumnToSection( teamNumber, "ping", "", 0, scheme()->GetProportionalScaledValue( PING_WIDTH ) );
 
 			// --> Mirv: Voice and channel images
-			m_pPlayerList->AddColumnToSection( iSection, "voice", "", SectionedListPanel::COLUMN_IMAGE | SectionedListPanel::COLUMN_CENTER, VOICE_WIDTH );
-			//m_pPlayerList->AddColumnToSection( iSection, "channel", "", SectionedListPanel::COLUMN_IMAGE | SectionedListPanel::COLUMN_CENTER, CHANNEL_WIDTH );
+			m_pPlayerList->AddColumnToSection( teamNumber, "voice", "", SectionedListPanel::COLUMN_IMAGE | SectionedListPanel::COLUMN_CENTER, VOICE_WIDTH );
+			//m_pPlayerList->AddColumnToSection( teamNumber, "channel", "", SectionedListPanel::COLUMN_IMAGE | SectionedListPanel::COLUMN_CENTER, CHANNEL_WIDTH );
 			// <-- Mirv: Voice and channel images
 
-			iRetval = iSection;
+			iRetval = teamNumber;
 			break;
 		}
 		case TYPE_SPECTATORS:
 		{
-			m_pPlayerList->AddSection( iSection, "", StaticPlayerSortFunc_Name );
-			//m_pPlayerList->SetSectionAlwaysVisible( iSection );
+			m_pPlayerList->AddSection( teamNumber, "", StaticPlayerSortFunc_Name );
+			//m_pPlayerList->SetSectionAlwaysVisible( teamNumber );
 
 			if (ShowAvatars())
 			{
-				m_pPlayerList->AddColumnToSection(iSection, "avatar", "", SectionedListPanel::COLUMN_IMAGE, scheme()->GetProportionalScaledValue( AVATAR_WIDTH ));
+				m_pPlayerList->AddColumnToSection(teamNumber, "avatar", "", SectionedListPanel::COLUMN_IMAGE, scheme()->GetProportionalScaledValue( AVATAR_WIDTH ));
 			}
 
-			m_pPlayerList->AddColumnToSection( iSection, "name", "#FF_Spectators", 0, scheme()->GetProportionalScaledValue( NAME_WIDTH ) );
-			m_pPlayerList->AddColumnToSection( iSection, "class", "", 0, scheme()->GetProportionalScaledValue( CLASS_WIDTH ) );	// |-- Mirv: Current class
-			m_pPlayerList->AddColumnToSection( iSection, "fortpoints", "", 0, scheme()->GetProportionalScaledValue( FORTPOINTS_WIDTH ) );
-			m_pPlayerList->AddColumnToSection( iSection, "score", "", 0, scheme()->GetProportionalScaledValue( SCORE_WIDTH ) );
-			m_pPlayerList->AddColumnToSection( iSection, "deaths", "", 0, scheme()->GetProportionalScaledValue( DEATH_WIDTH ) );
-			m_pPlayerList->AddColumnToSection( iSection, "assists", "", 0, scheme()->GetProportionalScaledValue( ASSIST_WIDTH ) );
-			m_pPlayerList->AddColumnToSection( iSection, "ping", "", 0, scheme()->GetProportionalScaledValue( PING_WIDTH ) );
+			m_pPlayerList->AddColumnToSection( teamNumber, "name", "#FF_Spectators", 0, scheme()->GetProportionalScaledValue( NAME_WIDTH ) );
+			m_pPlayerList->AddColumnToSection( teamNumber, "class", "", 0, scheme()->GetProportionalScaledValue( CLASS_WIDTH ) );	// |-- Mirv: Current class
+			m_pPlayerList->AddColumnToSection( teamNumber, "fortpoints", "", 0, scheme()->GetProportionalScaledValue( FORTPOINTS_WIDTH ) );
+			m_pPlayerList->AddColumnToSection( teamNumber, "score", "", 0, scheme()->GetProportionalScaledValue( SCORE_WIDTH ) );
+			m_pPlayerList->AddColumnToSection( teamNumber, "deaths", "", 0, scheme()->GetProportionalScaledValue( DEATH_WIDTH ) );
+			m_pPlayerList->AddColumnToSection( teamNumber, "assists", "", 0, scheme()->GetProportionalScaledValue( ASSIST_WIDTH ) );
+			m_pPlayerList->AddColumnToSection( teamNumber, "ping", "", 0, scheme()->GetProportionalScaledValue( PING_WIDTH ) );
 
 			iRetval = TEAM_SPECTATOR;
 			break;
 		}
 		case TYPE_NOTEAM: default:
 		{
-			m_pPlayerList->AddSection( iSection, "" );
-			//m_pPlayerList->SetSectionAlwaysVisible( iSection );
-			m_pPlayerList->AddColumnToSection( iSection, "name", "#FF_Unassigned", 0, scheme()->GetProportionalScaledValue( NAME_WIDTH ) );
-			m_pPlayerList->AddColumnToSection( iSection, "class", "", 0, scheme()->GetProportionalScaledValue( CLASS_WIDTH ) );	// |-- Mirv: Current class
-			m_pPlayerList->AddColumnToSection( iSection, "fortpoints", "", 0, scheme()->GetProportionalScaledValue( FORTPOINTS_WIDTH ) );
-			m_pPlayerList->AddColumnToSection( iSection, "score", "", 0, scheme()->GetProportionalScaledValue( SCORE_WIDTH ) );
-			m_pPlayerList->AddColumnToSection( iSection, "deaths", "", 0, scheme()->GetProportionalScaledValue( DEATH_WIDTH ) );
-			m_pPlayerList->AddColumnToSection( iSection, "assists", "", 0, scheme()->GetProportionalScaledValue( ASSIST_WIDTH ) );
-			m_pPlayerList->AddColumnToSection( iSection, "ping", "", 0, scheme()->GetProportionalScaledValue( PING_WIDTH ) );
+			m_pPlayerList->AddSection( teamNumber, "" );
+			//m_pPlayerList->SetSectionAlwaysVisible( teamNumber );
+			m_pPlayerList->AddColumnToSection( teamNumber, "name", "#FF_Unassigned", 0, scheme()->GetProportionalScaledValue( NAME_WIDTH ) );
+			m_pPlayerList->AddColumnToSection( teamNumber, "class", "", 0, scheme()->GetProportionalScaledValue( CLASS_WIDTH ) );	// |-- Mirv: Current class
+			m_pPlayerList->AddColumnToSection( teamNumber, "fortpoints", "", 0, scheme()->GetProportionalScaledValue( FORTPOINTS_WIDTH ) );
+			m_pPlayerList->AddColumnToSection( teamNumber, "score", "", 0, scheme()->GetProportionalScaledValue( SCORE_WIDTH ) );
+			m_pPlayerList->AddColumnToSection( teamNumber, "deaths", "", 0, scheme()->GetProportionalScaledValue( DEATH_WIDTH ) );
+			m_pPlayerList->AddColumnToSection( teamNumber, "assists", "", 0, scheme()->GetProportionalScaledValue( ASSIST_WIDTH ) );
+			m_pPlayerList->AddColumnToSection( teamNumber, "ping", "", 0, scheme()->GetProportionalScaledValue( PING_WIDTH ) );
 
 			iRetval = TEAM_UNASSIGNED;
 			break;
 		}
 	}
 
-	return iRetval;
+	//return iRetval;
 }
 
 //-----------------------------------------------------------------------------
