@@ -295,8 +295,13 @@ void CFFPlayer::FireBullet(
 	if (bDoEffects)
 	{
 		Vector vecTracerSrc;
-		ComputeTracerStartPosition (vecSrc, &vecTracerSrc);
-		MakeTracer (vecTracerSrc, tr, TRACER_LINE);
+		ComputeTracerStartPosition(vecSrc, &vecTracerSrc);
+
+		CBaseCombatWeapon* pWeapon = GetActiveWeapon();
+		if (pWeapon)
+			pWeapon->MakeTracer(vecTracerSrc, tr, TRACER_LINE);
+		else
+			MakeTracer(vecTracerSrc, tr, TRACER_LINE);
 	}
 	
 	if (tr.fraction == 1.0f)
