@@ -45,6 +45,17 @@
 #include "weapon_physcannon.h"
 #endif
 
+#ifdef FF
+#include "ff_player.h"
+
+#include "ff_buildableobject.h"
+#include "ff_buildable_sentrygun.h"
+#include "ff_buildable_detpack.h"
+#include "ff_buildable_dispenser.h"
+#include "ff_scriptman.h"
+#include "ff_luacontext.h"
+#endif
+
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 
@@ -56,6 +67,302 @@ extern CBaseEntity*	FindPickerEntity( CBasePlayer* pPlayer );
 extern bool IsInCommentaryMode( void );
 
 ConVar  *sv_cheats = NULL;
+
+#ifdef FF
+// Parse out % commands.
+// return the number of command chars used, 1 or 2
+inline int FF_ParsePercentCommand(edict_t* pEdict, const char* cCommand, char* pszText, int iDestLen)
+{
+	// Current % Commands:
+	// %h = health
+	// %a = armor
+	// %c = class
+	// %l = location
+	// %d = disguised team class
+	// %i = if you add this do it clientside to use the hud_crosshairinfo stuff so it's consistant
+	// %sh - sentry health
+	// %sa - sentry ammo
+	// %sl - sentry location
+	// %sv - sentry level
+
+	// %dh - dispenser health
+	// %da - dispenser ammo
+	// %dl - dispenser location
+	// %df - detpack fuse time
+
+	CFFPlayer* pPlayer = ToFFPlayer(((CBasePlayer*)CBaseEntity::Instance(pEdict)));
+	if (!pPlayer)
+		return false;
+
+	switch (cCommand[0])
+	{
+	case 'h':
+	case 'H':
+	{
+		if (pPlayer->IsGassed()) // Jiggles: Don't want players finding out their true health when gassed
+		{
+			V_strncpy(pszText, "LOL", sizeof(pszText));
+			return 1;
+		}
+		else
+		{
+			Q_snprintf(pszText, iDestLen, "%i", pPlayer->GetHealth());
+			return 1;
+		}
+	}
+	break;
+
+	case 'a':
+	case 'A':
+	{
+		if (pPlayer->IsGassed())  // Jiggles: Don't want players finding out their true armor when gassed
+		{
+			V_strncpy(pszText, "LOL", sizeof(pszText));
+			return 1;
+		}
+		else
+		{
+			Q_snprintf(pszText, iDestLen, "%i", pPlayer->GetArmor());
+			return 1;
+		}
+	}
+	break;
+
+	case 'c':
+	case 'C':
+	{
+		Q_snprintf(pszText, iDestLen, "%s", pPlayer->GetFFClassData().m_szPrintName);
+		return 1;
+	}
+	break;
+
+	case 'l':
+	case 'L':
+	{
+		Q_snprintf(pszText, iDestLen, "%s", g_pGameRules->GetChatLocation(true, pPlayer));
+		return 1;
+	}
+	break;
+
+	case 'd':
+	case 'D':
+	{
+		//////////////////////////////////////////////////////////////////////////
+		// Dispenser info
+		switch (cCommand[1])
+		{
+		case 'h':
+		case 'H':
+		{
+			CFFDispenser* pDispenser = pPlayer->GetDispenser();
+			if (pDispenser)
+			{
+				if (pDispenser->IsBuilt())
+					Q_snprintf(pszText, iDestLen, "%d", pDispenser->GetHealthPercent());
+				else
+					Q_snprintf(pszText, iDestLen, "0");
+			}
+			return 2;
+		}
+		case 'a':
+		case 'A':
+		{
+			CFFDispenser* pDispenser = pPlayer->GetDispenser();
+			if (pDispenser)
+			{
+				if (pDispenser->IsBuilt())
+					Q_snprintf(pszText, iDestLen, "%d", (int)pDispenser->m_iAmmoPercent);
+				else
+					Q_snprintf(pszText, iDestLen, "0");
+			}
+			return 2;
+		}
+		case 'l':
+		case 'L':
+		{
+			CFFDispenser* pDispenser = pPlayer->GetDispenser();
+			if (pDispenser)
+			{
+				Q_snprintf(pszText, iDestLen, "%s", pDispenser->GetLocation());
+			}
+			return 2;
+		}
+		default:
+			break;
+		}
+		//////////////////////////////////////////////////////////////////////////
+
+		int iDisguiseClass = pPlayer->GetClassSlot();
+		int iDisguiseTeam = pPlayer->GetTeamNumber();
+		if (pPlayer->IsDisguised())
+		{
+			iDisguiseTeam = pPlayer->GetDisguisedTeam();
+			iDisguiseClass = pPlayer->GetDisguisedClass();
+		}
+
+		const char* pClassName = "Spy";
+		const char* pTeamName = "";
+
+		const char COLOR_CHAR = '^';
+		const bool bInColor = (cCommand[1] == COLOR_CHAR);
+
+		switch (iDisguiseTeam)
+		{
+		case FF_TEAM_BLUE:
+			pTeamName = bInColor ? "^1Blue" : "Blue";
+			break;
+		case FF_TEAM_RED:
+			pTeamName = bInColor ? "^2Red" : "Red";
+			break;
+		case FF_TEAM_YELLOW:
+			pTeamName = bInColor ? "^3Yellow" : "Yellow";
+			break;
+		case FF_TEAM_GREEN:
+			pTeamName = bInColor ? "^4Green" : "Green";
+			break;
+		default:
+			pTeamName = "LOL";
+			break;
+		}
+
+		switch (iDisguiseClass)
+		{
+		case 1: pClassName = "Scout"; break;
+		case 2: pClassName = "Sniper"; break;
+		case 3: pClassName = "Soldier"; break;
+		case 4: pClassName = "Demoman"; break;
+		case 5: pClassName = "Medic"; break;
+		case 6: pClassName = "Hwguy"; break;
+		case 7: pClassName = "Pyro"; break;
+		case 8: pClassName = "Spy"; break;
+		case 9: pClassName = "Engineer"; break;
+		case 10: pClassName = "Civilian"; break;
+		default: pClassName = "LOL"; break;
+		}
+
+		Q_snprintf(pszText, iDestLen, "%s %s", pTeamName, pClassName);
+		return  1;
+	}
+	break;
+	case 's':
+	case 'S':
+	{
+		//////////////////////////////////////////////////////////////////////////
+		switch (cCommand[1])
+		{
+		case 'h':
+		case 'H':
+		{
+			CFFSentryGun* pSentry = pPlayer->GetSentryGun();
+			if (pSentry)
+			{
+				if (pSentry->IsBuilt())
+					Q_snprintf(pszText, iDestLen, "%d", pSentry->GetHealthPercent());
+				else
+					Q_snprintf(pszText, iDestLen, "0");
+			}
+			return 2;
+		}
+		case 'a':
+		case 'A':
+		{
+			CFFSentryGun* pSentry = pPlayer->GetSentryGun();
+			if (pSentry)
+			{
+				if (pSentry->IsBuilt())
+					Q_snprintf(pszText, iDestLen, "%d", (int)pSentry->m_iAmmoPercent);
+				else
+					Q_snprintf(pszText, iDestLen, "0");
+			}
+			return 2;
+		}
+		case 'v':
+		case 'V':
+		{
+			CFFSentryGun* pSentry = pPlayer->GetSentryGun();
+			if (pSentry)
+			{
+				if (pSentry->IsBuilt())
+					Q_snprintf(pszText, iDestLen, "%d", pSentry->GetLevel());
+				else
+					Q_snprintf(pszText, iDestLen, "1");
+			}
+			return 2;
+		}
+		case 'l':
+		case 'L':
+		{
+			CFFSentryGun* pSentry = pPlayer->GetSentryGun();
+			if (pSentry)
+			{
+				Q_snprintf(pszText, iDestLen, "%s", pSentry->GetLocation());
+			}
+			return 2;
+		}
+		default:
+			break;
+		}
+		//////////////////////////////////////////////////////////////////////////
+		break;
+	}
+
+	case 'p':
+	case 'P':
+	{
+		switch (cCommand[1])
+		{
+		case 'f':
+		case 'F':
+		{
+			CFFDetpack* pDetpack = pPlayer->GetDetpack();
+			if (pDetpack)
+			{
+				if (pDetpack->IsBuilt())
+					Q_snprintf(pszText, iDestLen, "%d", (int)(pDetpack->m_flDetonateTime - gpGlobals->curtime + 0.5f));
+				else
+				{
+					float flBuildTimeLeft = pPlayer->GetBuildTime() - gpGlobals->curtime;
+					Q_snprintf(pszText, iDestLen, "%d", (int)(pDetpack->m_iFuseTime + flBuildTimeLeft + 0.5f));
+				}
+			}
+			else
+			{
+				Q_snprintf(pszText, iDestLen, "-");
+			}
+			return 2;
+		}
+		case 's':
+		case 'S':
+		{
+			CFFDetpack* pDetpack = pPlayer->GetDetpack();
+			if (pDetpack)
+			{
+				Q_snprintf(pszText, iDestLen, "%d", pDetpack->m_iFuseTime);
+			}
+			else
+			{
+				Q_snprintf(pszText, iDestLen, "-");
+			}
+			return 2;
+		}
+		case 'l':
+		case 'L':
+		{
+			CFFDetpack* pDetpack = pPlayer->GetDetpack();
+			if (pDetpack)
+			{
+				Q_snprintf(pszText, iDestLen, "%s", pDetpack->GetLocation());
+			}
+			return 2;
+		}
+		}
+		break;
+	}
+	}
+
+	return 0;
+}
+#endif
 
 #ifdef TF_DLL
 // The default value here should match the default of the convar
@@ -241,6 +548,103 @@ void Host_Say( edict_t *pEdict, const CCommand &args, bool teamonly )
 	if ( !p )
 		return;
 
+#ifdef FF
+	// Parse out % commands. Doing it here so it will
+	// get sent out to clients correctly especially
+	// if the location is a resource a resource string
+	// since that localization is done client side in
+	// ff_hud_chat.cpp
+
+	// Current % Commands:
+	// %h = health
+	// %a = armor
+	// %c = class
+	// %l = location
+
+
+	// Want to look in buf for any localized strings
+	// and convert them to resource strings if possible
+	char* pBeg = p;
+	int iAdjust = 1;
+	char szBuffer[4096], szText[4096];
+	bool bAddChar = true;
+
+	Q_strcpy(szBuffer, "\0");
+	Q_strcpy(szText, "\0");
+	int iPos = 0;
+
+	while (pBeg[0])
+	{
+		iAdjust = 1;
+		bAddChar = true;
+
+		// Found a possible % command
+		if ((pBeg[0] == '%') && pBeg[1])
+		{
+			// If there's stuff in our buffer, dump it first
+			if (iPos)
+			{
+				// Copy buffer to text
+				Q_strncat(szText, szBuffer, sizeof(szText));
+				// Clear buffer
+				Q_strncpy(szBuffer, "\0", sizeof(szBuffer));
+				// Reset
+				iPos = 0;
+			}
+
+			// Parse the % command and get what 
+			// should be in its place
+			char szTempText[1024 + 1] = { 0 };	// for location + \0
+			int iChars = FF_ParsePercentCommand(pEdict, &pBeg[1], szTempText, 1025);
+			if (iChars > 0)
+			{
+				// Add to text
+				Q_strncat(szText, szTempText, sizeof(szText));
+
+				// % commands are 2 characters long (for now)
+				iAdjust = 1 + iChars;
+
+				// Don't add char as per normal
+				bAddChar = false;
+			}
+		}
+
+		// Add this character to the buffer
+		if (bAddChar)
+		{
+			// Add a character to our buffer
+			char ch = pBeg[0];
+			szBuffer[iPos++] = ch;
+			if (iPos == 4096)
+				szBuffer[--iPos] = '\0';
+			else
+				szBuffer[iPos] = '\0';
+		}
+
+		pBeg += iAdjust;
+	}
+
+	// If there's stuff in our buffer, dump it
+	if (iPos)
+	{
+		// Copy buffer to text
+		Q_strncat(szText, szBuffer, sizeof(szText));
+		// Clear buffer
+		Q_strncpy(szBuffer, "\0", sizeof(szBuffer));
+		// Reset
+		iPos = 0;
+	}
+
+	// Point p to our modified text
+	p = szText;
+
+	// Check again (will truncate if string too long)
+	p = CheckChatText(pPlayer, p);
+
+	if (!p)
+		return;
+#endif
+
 	if ( pEdict )
 	{
 		if ( !pPlayer->CanSpeak() )
@@ -255,6 +659,7 @@ void Host_Say( edict_t *pEdict, const CCommand &args, bool teamonly )
 
 		if ( !p )
 			return;
+
 
 		Assert( strlen( pPlayer->GetPlayerName() ) > 0 );
 
@@ -296,6 +701,18 @@ void Host_Say( edict_t *pEdict, const CCommand &args, bool teamonly )
 	j = sizeof(text) - 2 - strlen(text);  // -2 for /n and null terminator
 	if ( (int)strlen(p) > j )
 		p[j] = 0;
+
+#ifdef FF
+	// normalize quotes
+	char *temp = p;
+	while (*temp != '\0')
+	{
+		if (*temp == 26)
+			*temp = '"';
+
+		temp++;
+	}
+#endif
 
 	Q_strncat( text, p, sizeof( text ), COPY_ALL_CHARACTERS );
 	Q_strncat( text, "\n", sizeof( text ), COPY_ALL_CHARACTERS );
