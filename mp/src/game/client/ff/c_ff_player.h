@@ -184,6 +184,7 @@ public:
 	void PlayerUse(void);
 	float GetMinFOV() const;
 	void UpdateUnderwaterState( void );
+	bool Weapon_CanSwitchTo( C_BaseCombatWeapon *pWeapon );
 
 	virtual RenderGroup_t GetRenderGroup();
 
@@ -304,6 +305,7 @@ public:
 	void PlayJumpSound(Vector& vecOrigin, surfacedata_t* psurface, float fvol);
 	void PlayFallSound(Vector& vecOrigin, surfacedata_t* psurface, float fvol);
 	void PlayStepSound(Vector& vecOrigin, surfacedata_t* psurface, float fvol, bool force);
+	void UpdateStepSound( surfacedata_t *psurface, const Vector &vecOrigin, const Vector &vecVelocity );
 
 	virtual void Precache();
 
@@ -646,6 +648,8 @@ private:
 
 private:
 	C_FFPlayer(const C_FFPlayer&);
+	CHandle<C_BaseCombatWeapon>		m_hMyWeapons[MAX_WEAPONS];
+	CHandle< C_BaseCombatWeapon > m_hActiveWeapon;
 
 	// ----------------------------------
 	// Local radio tag data

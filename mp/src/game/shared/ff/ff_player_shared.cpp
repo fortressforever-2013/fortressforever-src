@@ -8,6 +8,8 @@
 #include "ff_projectile_pipebomb.h"
 #include "ff_weapon_base.h"
 #include "ammodef.h"
+#include "decals.h"
+#include "movevars_shared.h"
 #include "ai_debug_shared.h"
 #include "shot_manipulator.h"
 #include "ff_shareddefs.h"
@@ -783,6 +785,193 @@ void CFFPlayer::UpdateUnderwaterState( void )
 		return;
 	}
 }
+
+void CFFPlayer::UpdateStepSound( surfacedata_t *psurface, const Vector &vecOrigin, const Vector &vecVelocity )
+{
+	bool bWalking;
+	float fvol;
+	Vector knee;
+	Vector feet;
+	float height;
+	float speed;
+	float velrun;
+	float velwalk;
+	int	fLadder;
+
+	// --> Mirv: Replaced to fix footsteps
+	if (m_flStepSoundTime > gpGlobals->curtime)
+		return;
+	// <-- Mirv
+
+	if ( GetFlags() & (FL_FROZEN|FL_ATCONTROLS))
+		return;
+
+	if ( GetMoveType() == MOVETYPE_NOCLIP || GetMoveType() == MOVETYPE_OBSERVER )
+		return;
+
+	if ( !sv_footsteps.GetFloat() )
+		return;
+
+	speed = VectorLength( vecVelocity );
+	float groundspeed = Vector2DLength( vecVelocity.AsVector2D() );
+
+	// determine if we are on a ladder
+	fLadder = ( GetMoveType() == MOVETYPE_LADDER );
+
+	GetStepSoundVelocities( &velwalk, &velrun );
+
+	bool onground = ( GetFlags() & FL_ONGROUND );
+	bool movingalongground = ( groundspeed > 0.0001f );
+	bool moving_fast_enough =  ( speed >= velwalk );
+
+	// To hear step sounds you must be either on a ladder or moving along the ground AND
+	// You must be moving fast enough
+
+	if ( !moving_fast_enough || !(fLadder || ( onground && movingalongground )) )
+			return;
+
+//	MoveHelper()->PlayerSetAnimation( PLAYER_WALK );
+
+	bWalking = speed < velrun;		
+
+	VectorCopy( vecOrigin, knee );
+	VectorCopy( vecOrigin, feet );
+
+	height = GetPlayerMaxs()[ 2 ] - GetPlayerMins()[ 2 ];
+
+	knee[2] = vecOrigin[2] + 0.2 * height;
+
+	// find out what we're stepping in or on...
+	if ( fLadder )
+	{
+		psurface = GetLadderSurface(vecOrigin);
+		fvol = 0.5;
+
+		SetStepSoundTime( STEPSOUNDTIME_ON_LADDER, bWalking );
+	}
+
+	else if ( GetWaterLevel() == WL_Waist )
+	{
+		static int iSkipStep = 0;
+
+		if ( iSkipStep == 0 )
+		{
+			iSkipStep++;
+			return;
+		}
+
+		if ( iSkipStep++ == 3 )
+		{
+			iSkipStep = 0;
+		}
+		psurface = physprops->GetSurfaceData( physprops->GetSurfaceIndex( "wade" ) );
+		fvol = 0.65;
+		SetStepSoundTime( STEPSOUNDTIME_WATER_KNEE, bWalking );
+	}
+	else if ( GetWaterLevel() == WL_Feet )
+	{
+		psurface = physprops->GetSurfaceData( physprops->GetSurfaceIndex( "water" ) );
+		fvol = bWalking ? 0.2 : 0.5;
+
+		SetStepSoundTime( STEPSOUNDTIME_WATER_FOOT, bWalking );
+	}
+	else
+	{
+		if ( !psurface )
+			return;
+
+		SetStepSoundTime( STEPSOUNDTIME_NORMAL, bWalking );
+
+		switch ( psurface->game.material )
+		{
+		default:
+		case CHAR_TEX_CONCRETE:						
+			fvol = bWalking ? 0.2 : 0.5;
+			break;
+
+		case CHAR_TEX_METAL:	
+			fvol = bWalking ? 0.2 : 0.5;
+			break;
+
+		case CHAR_TEX_DIRT:
+			fvol = bWalking ? 0.25 : 0.55;
+			break;
+
+		case CHAR_TEX_VENT:	
+			fvol = bWalking ? 0.4 : 0.7;
+			break;
+
+		case CHAR_TEX_GRATE:
+			fvol = bWalking ? 0.2 : 0.5;
+			break;
+
+		case CHAR_TEX_TILE:	
+			fvol = bWalking ? 0.2 : 0.5;
+			break;
+
+		case CHAR_TEX_SLOSH:
+			fvol = bWalking ? 0.2 : 0.5;
+			break;
+		}
+	}
+	
+	// play the sound
+	// 65% volume if ducking
+	if ( GetFlags() & FL_DUCKING )
+	{
+		fvol *= 0.65;
+	}
+
+	// --> Mirv: Redone sound stuff
+
+	// If we are walking or ducking, silence
+	if (GetFlags() & (FL_DUCKING) || m_nButtons & IN_SPEED)
+		return;
+	else
+		fvol = 1.0f;
+
+	PlayStepSound( feet, psurface, fvol, false );
+}
+
+bool CFFPlayer::Weapon_CanSwitchTo( CBaseCombatWeapon *pWeapon )
+{
+	CFFPlayer *pPlayer = (CFFPlayer *)this;
+#if !defined( CLIENT_DLL )
+	IServerVehicle *pVehicle = pPlayer->GetVehicle();
+#else
+	IClientVehicle *pVehicle = pPlayer->GetVehicle();
+#endif
+	if (pVehicle && !pPlayer->UsingStandardWeaponsInVehicle())
+		return false;
+
+	// --> Mirv: Use CanBeSelected instead, which takes into account ITEM_FLAG_SELECTONEMPTY
+	if ( !pWeapon->CanBeSelected() )
+		return false;
+
+	if ( !pWeapon->CanDeploy() )
+		return false;
+	
+	if ( m_hActiveWeapon )
+	{
+		if ( !m_hActiveWeapon->CanHolster() && !pWeapon->ForceWeaponSwitch() )
+			return false;
+
+		CFFPlayer *pPlayer = (CFFPlayer *)this;
+		// check if active weapon force the last weapon to switch
+		if ( m_hActiveWeapon->ForceWeaponSwitch() )
+		{
+			// last weapon wasn't allowed to switch, don't allow to switch to new weapon
+			CBaseCombatWeapon *pLastWeapon = pPlayer->GetLastWeapon();
+			if ( pLastWeapon && pWeapon != pLastWeapon && !pLastWeapon->CanHolster() && !pWeapon->ForceWeaponSwitch() )
+			{
+				return false;
+			}
+		}
+	}
+
+	return true;
+}
+
 
 //-----------------------------------------------------------------------------
 // Purpose: Handle all class specific skills

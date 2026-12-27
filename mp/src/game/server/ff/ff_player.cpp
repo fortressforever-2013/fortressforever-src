@@ -757,6 +757,7 @@ void CFFPlayer::RemoveAllItems( bool removeSuit )
 		gameeventmanager->FireEvent( pEvent, true );
 	}
 }
+
 /*
 void CFFPlayer::RumbleEffect( unsigned char index, unsigned char rumbleData, unsigned char rumbleFlags )
 {
@@ -774,12 +775,6 @@ void CFFPlayer::SetRespawnDelay( float flDelay )
 	// The largest delay is what the player will be told
 	float flTmpDelay = max( flDelay, mp_respawndelay.GetFloat() );
 	m_flNextSpawnDelay = max( flTmpDelay, m_fl_LuaSet_PlayerRespawnDelay );
-}
-
-CFFPlayer *CFFPlayer::CreatePlayer( const char *className, edict_t *ed )
-{
-	CFFPlayer::s_PlayerEdict = ed;
-	return (CFFPlayer*)CreateEntityByName( className );
 }
 
 void CFFPlayer::LeaveVehicle( const Vector &vecExitPoint, const QAngle &vecExitAngles )

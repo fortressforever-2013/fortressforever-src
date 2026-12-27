@@ -118,6 +118,12 @@ public:
 	bool	FCanTakeDamage( CBaseEntity *pVictim, CBaseEntity *pAttacker);
 	bool	FCanTakeDamage( CBaseEntity *pVictim, CBaseEntity *pAttacker, const CTakeDamageInfo &info ) {return TRUE;};	// can this player take damage from this attacker?
 
+	// Modified by L0ki: we dont drop weapons, but do drop all ammo types, in FF
+	int DeadPlayerAmmo( CBasePlayer *pPlayer ) { return GR_PLR_DROP_AMMO_ALL; }
+	int DeadPlayerWeapons( CBasePlayer *pPlayer ) { return GR_PLR_DROP_GUN_NO; }
+
+	bool FAllowNPCs( void ) { return false; } // Jiggles: No need for NPCs in FF :)
+
 	virtual bool	IsTeamplay( void ) { return false;	}
 	bool			IsIntermission();
 

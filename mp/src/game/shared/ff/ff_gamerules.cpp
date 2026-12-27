@@ -1204,13 +1204,49 @@ void CFFGameRules::ResetUsingCriteria( bool *pbFlags, int iTeam, CFFPlayer *pFFP
 
 void CFFGameRules::GoToIntermission()
 {
-	if ( g_fGameOver )
-		return;
-
-	BaseClass::GoToIntermission();
-
 	CFFLuaSC hIntermission;
 	_scriptman.RunPredicates_LUA(NULL, &hIntermission, "intermission");
+
+	for ( int i = 1; i <= MAX_PLAYERS; i++ )
+	{
+		CBasePlayer *pPlayer = UTIL_PlayerByIndex( i );
+
+		if ( !pPlayer )
+			continue;
+
+		// --> Mirv: Lock into place too
+		CFFPlayer *pFFPlayer = ToFFPlayer(pPlayer);
+		pFFPlayer->LockPlayerInPlace();
+		pFFPlayer->AddFlag(FL_FROZEN);
+
+		if (Q_atoi(engine->GetClientConVarValue(pFFPlayer->entindex(), "hud_takesshots")))
+			engine->ClientCommand(pFFPlayer->edict(), "wait 250; jpeg");
+
+		if (CFFWeaponBase *pWeapon = pFFPlayer->GetActiveFFWeapon())
+			pWeapon->Holster();
+		// <-- Mirv
+	}
+
+	IGameEvent *pEvent = gameeventmanager->CreateEvent("game_end");
+	if (pEvent)
+	{
+		//////////////////////////////////////////////////////////////////////////
+		CFFTeam *pWinningTeam = 0;
+		for (int i = 0; i < GetNumberOfTeams(); i++)
+		{
+			CFFTeam *pTeam = GetGlobalFFTeam(i);
+			if (pTeam)
+			{
+				if (!pWinningTeam || (pTeam->GetScore() > pWinningTeam->GetScore()))
+					pWinningTeam = pTeam;
+			}
+		}
+		//////////////////////////////////////////////////////////////////////////
+		pEvent->SetInt("winner", pWinningTeam ? pWinningTeam->GetTeamNumber() : 0);
+		gameeventmanager->FireEvent(pEvent);
+	}
+
+	BaseClass::GoToIntermission();
 }
 
 //-----------------------------------------------------------------------------

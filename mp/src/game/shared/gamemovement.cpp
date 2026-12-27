@@ -27,21 +27,12 @@
 
 #include "filesystem.h"
 #include <stdarg.h>
-#ifdef FF
-#include "ff_utils.h"
-#endif
+
 extern IFileSystem *filesystem;
 
 #ifndef CLIENT_DLL
 	#include "env_player_surface_trigger.h"
-	#ifdef FF
-	#include "ff_player.h"				// |-- Mirv: Fall sounds
-	#endif
 	static ConVar dispcoll_drawplane( "dispcoll_drawplane", "0" );
-#else
-	#ifdef FF
-	#include "c_ff_player.h"					// |-- Mirv: Fall sounds
-	#endif
 #endif
 
 
@@ -84,12 +75,6 @@ bool g_bMovementOptimizations = true;
 
 #define	NUM_CROUCH_HINTS	3
 
-#ifdef FF
-//static ConVar ffdev_headcrush_damage("ffdev_headcrush_damage", "108", FCVAR_FF_FFDEV_REPLICATED, "Straight headcrush damage; not used if usefalldamage is on");
-#define HEADCRUSH_DAMAGE 108.0f
-//static ConVar ffdev_headcrush_usefalldamage("ffdev_headcrush_usefalldamage", "4.0", FCVAR_FF_FFDEV_REPLICATED, "0 = off, > 0 means take FALLDAMAGE * val damage");
-#define HEADCRUSH_USEFALLDAMAGE 4.0f
-#endif
 extern IGameMovement *g_pGameMovement;
 
 #if defined( PLAYER_GETTING_STUCK_TESTING )
@@ -1327,20 +1312,12 @@ void CGameMovement::CheckWaterJump( void )
 
 	// Are we backing into water from steps or something?  If so, don't pop forward
 	if ( curspeed != 0.0 && ( DotProduct( flatvelocity, flatforward ) < 0.0 ) )
-	{
-		//DevMsg( "[Movement] (curspeed == 0.0) && (DotProduct(flatvelocity, flatforward) >= 0.0)\n" );
 		return;
-	}
-
-	//DevMsg( "[Movement] DotProduct( flatvelocity, flatforward ): %f\n", DotProduct( flatvelocity, flatforward ) );
 
 	Vector vecStart;
 	// Start line trace at waist height (using the center of the player for this here)
-#ifndef FF
 	vecStart = mv->GetAbsOrigin() + (GetPlayerMins() + GetPlayerMaxs() ) * 0.5;
-#else
-	vecStart = mv->GetAbsOrigin() /*+ (GetPlayerMins() + GetPlayerMaxs() ) * 0.5*/;	// |-- Mirv: AbsOrigin is already centred now
-#endif
+
 	Vector vecEnd;
 	VectorMA( vecStart, 24.0f, flatforward, vecEnd );
 	
@@ -1354,11 +1331,8 @@ void CGameMovement::CheckWaterJump( void )
 			if ( pPhysObj->GetGameFlags() & FVPHYSICS_PLAYER_HELD )
 				return;
 		}
-#ifndef FF
+
 		vecStart.z = mv->GetAbsOrigin().z + player->GetViewOffset().z + WATERJUMP_HEIGHT; 
-#else
-		vecStart.z = mv->GetAbsOrigin().z + player->GetViewOffset().z + WATERJUMP_HEIGHT + (GetPlayerMaxs().z - GetPlayerMins().z) * 0.5f; // |-- Mirv: Add on half of bbox too now that we're centred around it
-#endif
 		VectorMA( vecStart, 24.0f, flatforward, vecEnd );
 		VectorMA( vec3_origin, -50.0f, tr.plane.normal, player->m_vecWaterJumpVel );
 
@@ -1369,18 +1343,9 @@ void CGameMovement::CheckWaterJump( void )
 			VectorCopy( vecEnd, vecStart );
 			vecEnd.z -= 1024.0f;
 			TracePlayerBBox( vecStart, vecEnd, PlayerSolidMask(), COLLISION_GROUP_PLAYER_MOVEMENT, tr );
-#ifndef FF
 			if ( ( tr.fraction < 1.0f ) && ( tr.plane.normal.z >= 0.7 ) )
 			{
 				mv->m_vecVelocity[2] = 256.0f;			// Push up
-#else
-			if ( ( tr.fraction < 1.0f ) && ( tr.plane.normal.z >= 1.0 ) )	// Jiggles: Was "tr.plain.normal.z >= 0.7"
-																			//	    I changed it to 1.0 to try and prevent the water jump
-																			//		from triggering when the player was merely walking out 
-																			//		of the water on a slope (see Mantis issue 1164)
-			{
-				mv->m_vecVelocity[2] = /*256.0f*/ /*320.0f*/ 380.0f;			// Push up
-#endif
 				mv->m_nOldButtons |= IN_JUMP;		// Don't jump again until released
 				player->AddFlag( FL_WATERJUMP );
 				player->m_flWaterJumpTime = 2000.0f;	// Do this for 2 seconds
@@ -1642,7 +1607,7 @@ void CGameMovement::StepMove( Vector &vecDestination, trace_t &trace )
 	{
 		// copy z value from slide move
 		mv->m_vecVelocity.z = vecDownVel.z;
-		}
+	}
 	
 	float flStepDist = mv->GetAbsOrigin().z - vecPos.z;
 	if ( flStepDist > 0 )
@@ -4030,9 +3995,7 @@ void CGameMovement::CheckFalling( void )
 
 		if ( player->GetWaterLevel() > 0 )
 		{
-#ifdef FF			// They landed in water.
-			fvol = 0.0f;
-#endif
+			// They landed in water.
 		}
 		else
 		{
@@ -4062,7 +4025,6 @@ void CGameMovement::CheckFalling( void )
 			}
 			else if ( player->m_Local.m_flFallVelocity > PLAYER_MAX_SAFE_FALL_SPEED / 2 )
 			{
-				// 0000608: Makes dropping damage sound from heights that dont inflict damage
 				fvol = 0.85;
 			}
 			else if ( player->m_Local.m_flFallVelocity < PLAYER_MIN_BOUNCE_SPEED )
@@ -4070,18 +4032,9 @@ void CGameMovement::CheckFalling( void )
 				fvol = 0;
 			}
 		}
-#ifndef FF
+
 		PlayerRoughLandingEffects( fvol );
-#else
-		if ( player->m_Local.m_flFallVelocity > PLAYER_MAX_SAFE_FALL_SPEED / 2 )
-		{
-			CPASFilter filter( player->GetAbsOrigin() );
-			filter.UsePredictionRules();
-			player->m_Local.m_flFallVelocity <= PLAYER_MAX_SAFE_FALL_SPEED
-				? player->EmitSound( filter, player->entindex(), "Player.JumpLanding" )
-				: PlayerRoughLandingEffects( fvol );
-		}
-#endif
+
 		if (bAlive)
 		{
 			MoveHelper( )->PlayerSetAnimation( PLAYER_WALK );
@@ -4101,30 +4054,13 @@ void CGameMovement::PlayerRoughLandingEffects( float fvol )
 {
 	if ( fvol > 0.0 )
 	{
-#ifndef FF		//
+		//
 		// Play landing sound right away.
 		player->m_flStepSoundTime = 400;
 
 		// Play step sound for current texture.
 		player->PlayStepSound( (Vector &)mv->GetAbsOrigin(), player->m_pSurfaceData, fvol, true );
-#else
-		// --> Mirv: Use a fall sound, and reduce the volume for spies
-		CFFPlayer* pFFPlayer = ToFFPlayer(player);
-		Assert(pFFPlayer);
 
-		pFFPlayer->PlayFallSound(mv->m_vecAbsOrigin, player->m_pSurfaceData, fvol);
-		
-		// Play landing sound right away.
-		// #0000599: footstep continues to play after cratering
-		// #0000401: Oddity with the fall sound.
-		pFFPlayer->m_flStepSoundTime = gpGlobals->curtime + 0.600f;
-		pFFPlayer->m_flJumpTime = gpGlobals->curtime + 0.600f; // bug?
-
-
-		// Play step sound for current texture.
-		//	player->PlayStepSound( mv->m_vecAbsOrigin, player->m_pSurfaceData, fvol, true );
-		// <-- Mirv: Use a fall sound, and reduce the volume for spies
-#endif
 		//
 		// Knock the screen around a little bit, temporary effect.
 		//
@@ -4134,38 +4070,7 @@ void CGameMovement::PlayerRoughLandingEffects( float fvol )
 		{
 			player->m_Local.m_vecPunchAngle.Set( PITCH, 8 );
 		}
-#ifdef FF
-		if (fvol == 1.0f)
-		{
-	#ifdef GAME_DLL
-			if (player->GetGroundEntity() && player->GetGroundEntity()->IsPlayer())
-			{
-				CFFPlayer* pCrushedPlayer = ToFFPlayer(player->GetGroundEntity());
 
-				if (pCrushedPlayer && pCrushedPlayer != player)
-				{
-					float flCrushDamage = 0.0f;
-					if (HEADCRUSH_USEFALLDAMAGE > 0)
-					{
-						float flFallDamage = g_pGameRules->FlPlayerFallDamage(player);
-						flCrushDamage = flFallDamage * HEADCRUSH_USEFALLDAMAGE;
-					}
-					else
-					{
-						flCrushDamage = HEADCRUSH_DAMAGE;
-					}
-
-					int bitsDamageType = DMG_DIRECT;
-					if (FF_IsAirshot(pCrushedPlayer))
-						bitsDamageType |= DMG_AIRSHOT;
-
-					CTakeDamageInfo info(player, player, flCrushDamage, bitsDamageType, DAMAGETYPE_HEADCRUSH);
-					pCrushedPlayer->TakeDamage(info);
-				}
-			}
-	#endif
-		}
-#endif
 #if !defined( CLIENT_DLL )
 		player->RumbleEffect( ( fvol > 0.85f ) ? ( RUMBLE_FALL_LONG ) : ( RUMBLE_FALL_SHORT ), 0, RUMBLE_FLAGS_NONE );
 #endif

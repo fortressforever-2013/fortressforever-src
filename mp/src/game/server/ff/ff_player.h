@@ -167,8 +167,13 @@ public:
 	CFFPlayer();
 	~CFFPlayer();
 
-	static CFFPlayer *CreatePlayer( const char *className, edict_t *ed );
-	static CFFPlayer* Instance( int iEnt );
+	static CFFPlayer *CreatePlayer( const char *className, edict_t *ed )
+	{
+		CFFPlayer::s_PlayerEdict = ed;
+		return (CFFPlayer*)CreateEntityByName( className );
+	}
+
+	static CFFPlayer *Instance( int iEnt );
 
 	virtual int ObjectCaps( void );
 
@@ -194,6 +199,8 @@ public:
 	int UpdateTransmitState();
 	void RemoveAllItems( bool removeSuit );
 	void UpdateUnderwaterState( void );
+	bool Weapon_CanSwitchTo( CBaseCombatWeapon *pWeapon );
+	void UpdateStepSound( surfacedata_t *psurface, const Vector &vecOrigin, const Vector &vecVelocity );
 	//void RumbleEffect( unsigned char index, unsigned char rumbleData, unsigned char rumbleFlags );
 
 	// returns the name of the active weapons. returns null if there

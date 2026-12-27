@@ -1144,22 +1144,14 @@ ConVarRef suitcharger( "sk_suitcharger" );
 	//=========================================================
 	int CMultiplayRules::DeadPlayerWeapons( CBasePlayer *pPlayer )
 	{
-#ifndef FF
 		return GR_PLR_DROP_GUN_ACTIVE;
-#else	// Modified by L0ki: we dont drop weapons in FF
-		return GR_PLR_DROP_GUN_NO;
-#endif
 	}
 
 	//=========================================================
 	//=========================================================
 	int CMultiplayRules::DeadPlayerAmmo( CBasePlayer *pPlayer )
 	{
-#ifndef FF
 		return GR_PLR_DROP_AMMO_ACTIVE;
-#else	// Modified by L0ki: we drop all ammo types in FF
-		return GR_PLR_DROP_AMMO_ALL;
-#endif
 	}
 
 	CBaseEntity *CMultiplayRules::GetPlayerSpawnSpot( CBasePlayer *pPlayer )
@@ -1211,12 +1203,8 @@ ConVarRef suitcharger( "sk_suitcharger" );
 	//=========================================================
 	bool CMultiplayRules::FAllowNPCs( void )
 	{
-#ifndef FF
 		return true; // E3 hack
 		return ( allowNPCs.GetInt() != 0 );
-#else
-		return false; // Jiggles: No need for NPCs in FF :)
-#endif
 	}
 
 	//=========================================================
@@ -1247,38 +1235,6 @@ ConVarRef suitcharger( "sk_suitcharger" );
 				continue;
 
 			pPlayer->ShowViewPortPanel( PANEL_SCOREBOARD );
-
-#ifdef FF	// --> Mirv: Lock into place too
-			CFFPlayer* pFFPlayer = ToFFPlayer(pPlayer);
-			pFFPlayer->LockPlayerInPlace();
-			pFFPlayer->AddFlag(FL_FROZEN);
-
-			if (Q_atoi(engine->GetClientConVarValue(pFFPlayer->entindex(), "hud_takesshots")))
-				engine->ClientCommand(pFFPlayer->edict(), "jpeg");
-
-			if (CFFWeaponBase* pWeapon = pFFPlayer->GetActiveFFWeapon())
-				pWeapon->Holster();
-			// <-- Mirv
-		}
-
-		IGameEvent* pEvent = gameeventmanager->CreateEvent("game_end");
-		if (pEvent)
-		{
-			//////////////////////////////////////////////////////////////////////////
-			CTeam* pWinningTeam = 0;
-			for (int i = 0; i < GetNumberOfTeams(); i++)
-			{
-				CTeam* pTeam = GetGlobalTeam(i);
-				if (pTeam)
-				{
-					if (!pWinningTeam || (pTeam->GetScore() > pWinningTeam->GetScore()))
-						pWinningTeam = pTeam;
-				}
-			}
-			//////////////////////////////////////////////////////////////////////////
-			pEvent->SetInt("winner", pWinningTeam ? pWinningTeam->GetTeamNumber() : 0);
-			gameeventmanager->FireEvent(pEvent);
-#endif
 		}
 	}
 

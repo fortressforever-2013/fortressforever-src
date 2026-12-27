@@ -307,7 +307,7 @@ void CTeamplayRules::DeathNotice( CBasePlayer *pVictim, const CTakeDamageInfo &i
 {
 	if ( m_DisableDeathMessages )
 		return;
-#ifndef FF
+
 	CBaseEntity *pKiller = info.GetAttacker();
 	if ( pVictim && pKiller && pKiller->IsPlayer() )
 	{
@@ -330,7 +330,7 @@ void CTeamplayRules::DeathNotice( CBasePlayer *pVictim, const CTakeDamageInfo &i
 			}
 		}
 	}
-#endif
+
 	BaseClass::DeathNotice( pVictim, info );
 }
 

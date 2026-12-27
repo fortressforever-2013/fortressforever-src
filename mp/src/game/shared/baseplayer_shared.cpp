@@ -514,7 +514,7 @@ void CBasePlayer::UpdateStepSound( surfacedata_t *psurface, const Vector &vecOri
 	float velrun;
 	float velwalk;
 	int	fLadder;
-#ifndef FF
+
 	if ( m_flStepSoundTime > 0 )
 	{
 		m_flStepSoundTime -= 1000.0f * gpGlobals->frametime;
@@ -526,12 +526,7 @@ void CBasePlayer::UpdateStepSound( surfacedata_t *psurface, const Vector &vecOri
 
 	if ( m_flStepSoundTime > 0 )
 		return;
-#else
-	// --> Mirv: Replaced to fix footsteps
-	if (m_flStepSoundTime > gpGlobals->curtime)
-		return;
-	// <-- Mirv
-#endif
+
 	if ( GetFlags() & (FL_FROZEN|FL_ATCONTROLS))
 		return;
 
@@ -661,14 +656,6 @@ void CBasePlayer::UpdateStepSound( surfacedata_t *psurface, const Vector &vecOri
 		fvol *= 0.65;
 	}
 
-#ifdef FF	// --> Mirv: Redone sound stuff
-
-	// If we are walking or ducking, silence
-	if (GetFlags() & (FL_DUCKING) || m_nButtons & IN_SPEED)
-		return;
-	else
-		fvol = 1.0f;
-#endif
 	PlayStepSound( feet, psurface, fvol, false );
 }
 
