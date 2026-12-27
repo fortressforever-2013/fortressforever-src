@@ -17,59 +17,10 @@
 
 #define TYPE_NOTEAM			0	// NOTEAM must be zero :)
 #define TYPE_TEAM			1	// a section for a single team	
-#define TYPE_SPECTATORS		2	// a section for a spectator group
-#define TYPE_BLANK			3	// a blank section
-#define TYPE_HEADER			4	// the main header
-#define TYPE_PLAYERS		5
+#define TYPE_PLAYERS		2
+#define TYPE_SPECTATORS		3	// a section for a spectator group
+#define TYPE_BLANK			4
 
-#define SCOREBOARD_NUMSECTIONS 8 // 6 teams, 1 blank section, 1 header section
-
-namespace vgui
-{
-	#define SectionedListPanel FFSectionedListPanel
-	class FFSectionedListPanel;
-}
-
-// --> Mirv: Channel images
-namespace CHANNEL
-{
-	enum channelicons
-	{
-		NONE = 1,
-		CHANNELA = 2,
-		CHANNELB = 3,
-	};
-}
-// <-- Mirv: Channel images
-
-struct ScoreboardSection_s
-{
-	int	m_iTeam;
-	int m_iLatency;
-	int m_iNumPlayers;
-	int m_iScore;
-	float m_flLastScored;
-
-	ScoreboardSection_s( void )
-	{
-		m_iTeam = -1;
-		m_iLatency = 0;
-		m_iNumPlayers = 0;
-		m_iScore = 0;
-		m_flLastScored = 0.0f;
-	}
-
-	ScoreboardSection_s &operator=( const ScoreboardSection_s& rhs )
-	{
-		m_iTeam = rhs.m_iTeam;
-		m_iLatency = rhs.m_iLatency;
-		m_iNumPlayers = rhs.m_iNumPlayers;
-		m_iScore = rhs.m_iScore;
-		m_flLastScored = rhs.m_flLastScored;
-
-		return *this;
-	}
-};
 
 //-----------------------------------------------------------------------------
 // Purpose: Game ScoreBoard
@@ -81,19 +32,8 @@ private:
 
 protected:
 // column widths at 640
-	enum {
-		AVATAR_WIDTH		= 14, // unfinished avatar implementation
-		NAME_WIDTH			= 145,
-		CLASS_WIDTH			= 65,
-		FORTPOINTS_WIDTH	= 65,
-		SCORE_WIDTH			= 40,
-		DEATH_WIDTH			= 40,
-		ASSIST_WIDTH		= 40,
-		PING_WIDTH			= 30,
-		CHANNEL_WIDTH		= 0,
-		FRIENDS_WIDTH		= 0,
-	};
-	// total = 439
+	enum { NAME_WIDTH = 160, SCORE_WIDTH = 60, DEATH_WIDTH = 60, PING_WIDTH = 80, VOICE_WIDTH = 0, FRIENDS_WIDTH = 0 };
+	// total = 340
 
 public:
 	CClientScoreBoardDialog( IViewPort *pViewPort );
@@ -122,11 +62,8 @@ public:
  	
 	// IGameEventListener interface:
 	virtual void FireGameEvent( IGameEvent *event);
-	virtual void OnCommand( const char *command ); // |-- Mirv: Catch channel changing
 
 	virtual void UpdatePlayerAvatar( int playerIndex, KeyValues *kv );
-
-	int KeyInput(int down, int keynum, const char* pszCurrentBinding);
 			
 protected:
 	MESSAGE_FUNC_INT( OnPollHideCode, "PollHideCode", code );
@@ -138,35 +75,31 @@ protected:
 	virtual void UpdatePlayerInfo();
 	virtual void OnThink();
 	virtual void AddHeader(); // add the start header of the scoreboard
-	virtual int AddSection(int iType, int iSection); // add a new section header for a team
-	virtual void UpdateHeaders(void);
-
+	virtual void AddSection(int teamType, int teamNumber); // add a new section header for a team
 	virtual int GetAdditionalHeight() { return 0; }
 
 	// sorts players within a section
-	static bool StaticPlayerSortFunc_Score(vgui::SectionedListPanel *list, int itemID1, int itemID2);
-	static bool StaticPlayerSortFunc_Name(vgui::SectionedListPanel *list, int itemID1, int itemID2);
+	static bool StaticPlayerSortFunc(vgui::SectionedListPanel *list, int itemID1, int itemID2);
 
 	virtual void ApplySchemeSettings(vgui::IScheme *pScheme);
 
 	virtual void PostApplySchemeSettings( vgui::IScheme *pScheme );
 
-	void PaintBackground();
-
 	// finds the player in the scoreboard
 	int FindItemIDForPlayerIndex(int playerIndex);
-#ifndef FF
-	int m_iNumTeams;
-#endif
-	vgui::SectionedListPanel *m_pPlayerList;
 
-	int s_ChannelImage[5];	// |-- Mirv: Channel Images
+	int m_iNumTeams;
+
+	vgui::SectionedListPanel *m_pPlayerList;
+	int				m_iSectionId; // the current section we are entering into
+
+	int s_VoiceImage[5];
 	int TrackerImage;
 	int	m_HLTVSpectators;
 	int m_ReplaySpectators;
 	float m_fNextUpdateTime;
 
-	vgui::Label* m_pMapName;		// |-- Mulch: map name
+	bool m_bAllowGrowth = true;
 
 	void MoveLabelToFront(const char *textEntryName);
 	void MoveToCenterOfScreen();
@@ -174,7 +107,7 @@ protected:
 	vgui::ImageList				*m_pImageList;
 	CUtlMap<CSteamID,int>		m_mapAvatarsToImageList;
 
-	CPanelAnimationVar( int, m_iAvatarWidth, "avatar_width", "34" );		// Avatar width doesn't scale with resolution
+	CPanelAnimationVarAliasType( int, m_iAvatarWidth, "avatar_width", "18", "proportional_int" );
 	CPanelAnimationVarAliasType( int, m_iNameWidth, "name_width", "136", "proportional_int" );
 	CPanelAnimationVarAliasType( int, m_iClassWidth, "class_width", "35", "proportional_int" );
 	CPanelAnimationVarAliasType( int, m_iScoreWidth, "score_width", "35", "proportional_int" );
@@ -187,19 +120,9 @@ private:
 	IViewPort	*m_pViewPort;
 	ButtonCode_t m_nCloseKey;
 
-	// BEG: Added by Mulchman for stuff
-	ButtonCode_t m_nJumpKey;
 
 	// methods
 	void FillScoreBoard();
-	bool NeedToSortTeams(void) const;
-	int  FindSectionByTeam(int iTeam) const;
-
-protected:
-	ScoreboardSection_s m_hSections[SCOREBOARD_NUMSECTIONS];
-
-	virtual void OnKeyCodePressed(vgui::KeyCode code);
-
 };
 
 

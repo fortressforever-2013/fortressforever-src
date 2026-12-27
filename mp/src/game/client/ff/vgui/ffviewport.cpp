@@ -47,6 +47,7 @@
 #include "teammenu.h"
 
 #include "vguicenterprint.h"
+#include "ff_clientscoreboard.h"
 #include "text_message.h"
 #include "ff_classmenu.h"
 #include "classmenu.h"
@@ -117,6 +118,10 @@ IViewPortPanel* FFViewport::CreatePanelByName(const char *szPanelName)
 	else if (Q_strcmp(PANEL_CLASS, szPanelName) == 0)
 	{
 		newpanel = new CFFClassMenu(this);
+	}
+	else if (Q_strcmp(PANEL_SCOREBOARD, szPanelName) == 0)
+	{
+		newpanel = new CFFClientScoreBoardDialog(this);
 	}
 	else if (Q_strcmp(PANEL_INFO, szPanelName) == 0)
 	{
