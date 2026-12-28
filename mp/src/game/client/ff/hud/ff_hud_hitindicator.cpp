@@ -28,6 +28,7 @@ ConVar hud_hitindicator_time("hud_hitindicator_time", "0.75", FCVAR_CLIENTDLL | 
 extern ConVar cl_concaim;
 extern ConVar cl_concaim_fadetime;
 extern ConVar cl_concaim_showtrueaim;
+extern ConVar cl_hitbeepwav;
 
 #define FFDEV_CONCAIM cl_concaim.GetInt()
 #define FFDEV_CONCAIM_FADETIME cl_concaim_fadetime.GetFloat()
@@ -230,6 +231,30 @@ void CHudHitIndicator::Paint( void )
 	float dt = ( pPlayer->m_flHitTime - gpGlobals->curtime );
 	float flAlpha = SimpleSplineRemapVal( dt, 0.0f, hud_hitindicator_time.GetFloat(), 255, 0 );
 	flAlpha = clamp( flAlpha, 0.0f, 255.0f );
+	
+	// play the hitsound
+	bool bPlayHitSound = ( Q_stricmp( cl_hitbeepwav.GetString(), "player/hit/none.wav" ) );
+	if (bPlayHitSound && flAlpha == 0.f)
+	{
+		bPlayHitSound = true;
+		char buf[MAX_PATH];
+
+		Q_snprintf(buf, MAX_PATH - 1, "player/hit/%s.wav", cl_hitbeepwav.GetString());
+
+		CPASAttenuationFilter filter(pPlayer, buf);
+
+		EmitSound_t params;
+		params.m_pSoundName = buf;
+		params.m_flSoundTime = 0.0f;
+		params.m_pflSoundDuration = NULL;
+		params.m_bWarnOnDirectWaveReference = false;
+		params.m_nChannel = CHAN_STATIC;
+
+		params.m_nPitch = PITCH_NORM;
+		params.m_flVolume = VOL_NORM;
+
+		pPlayer->EmitSound(filter, pPlayer->entindex(), params);
+	}
 	
 	// concaim 1 = flash xhair when shooting
 	if ( ( FFDEV_CONCAIM == 1) && ( (pPlayer->m_flConcTime > gpGlobals->curtime) || (pPlayer->m_flConcTime < 0) ) )

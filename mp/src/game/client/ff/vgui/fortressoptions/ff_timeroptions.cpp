@@ -11,6 +11,7 @@ extern IFileSystem **pFilesystem;
 
 extern ConVar cl_timerwav;
 extern ConVar cl_killbeepwav;
+extern ConVar cl_hitbeepwav;
 
 //-----------------------------------------------------------------------------
 // Purpose: Populate all the menu stuff
@@ -22,6 +23,9 @@ CFFTimerOptions::CFFTimerOptions(Panel *parent, char const *panelName) : BaseCla
 
 	m_pBeeps = new ComboBox(this, "BeepList", 0, false);
 	m_pPlayButton2 = new Button(this, "PlayButton2", "", this, "Play2");
+
+	m_pHits = new ComboBox(this, "HitList", 0, false);
+	m_pPlayButton3 = new Button(this, "PlayButton3", "", this, "Play3");
 
 	LoadControlSettings("resource/ui/FFOptionsSubTimer.res");
 }
@@ -136,6 +140,32 @@ void CFFTimerOptions::Load()
 	(*pFilesystem)->FindClose(findHandle2);
 
 	m_pBeeps->ActivateItemByRow(iCurrent2);
+
+	// and now the hit beep
+	int iCurrent3 = 0;
+	m_pHits->DeleteAllItems();
+
+	FileFindHandle_t findHandle3;
+	const char *pFilename3 = (*pFilesystem)->FindFirstEx("sound/player/hit/*.wav", "MOD", &findHandle3);
+
+	while (pFilename3 != NULL) 
+	{
+		KeyValues *kv = new KeyValues("Hits");
+		kv->SetString("file", pFilename3);
+		int iNew= m_pHits->AddItem(pFilename3, kv);
+		kv->deleteThis();
+
+		int nLength = strlen(cl_hitbeepwav.GetString());
+		// This is our timer file
+		if (Q_strncmp(pFilename3, cl_hitbeepwav.GetString(), nLength) == 0)
+		{
+			iCurrent3 = iNew;
+		}
+
+		pFilename3 = (*pFilesystem)->FindNext(findHandle3);
+	}
+
+	(*pFilesystem)->FindClose(findHandle3);
 }
 
 void CFFTimerOptions::OnButtonCommand(KeyValues *data)
@@ -158,6 +188,14 @@ void CFFTimerOptions::OnButtonCommand(KeyValues *data)
 		if (pszBeep)
 		{
 			engine->ClientCmd(VarArgs("play player/deathbeep/%s\n", pszBeep));
+		}
+	}
+	else if (Q_strcmp(pszCommand, "Play3") == 0)
+	{
+		const char *pszHit = m_pHits->GetActiveItemUserData()->GetString("file");
+		if (pszHit)
+		{
+			engine->ClientCmd(VarArgs("play player/hit/%s\n", pszHit));
 		}
 	}
 }

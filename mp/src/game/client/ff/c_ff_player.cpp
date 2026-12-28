@@ -155,7 +155,10 @@ ConVar cl_timerwav("cl_grenadetimer", "default", FCVAR_ARCHIVE, "Timer file to u
 
 char g_szKillBeepFile[MAX_PATH];
 void KillBeepChange_Callback(IConVar* var, const char* pOldValue, float flOldValue);
+void HitBeepChange_Callback(IConVar *var, const char *pOldValue, float flOldValue);
 ConVar cl_killbeepwav("cl_killbeepsound", "deathbeep1", FCVAR_ARCHIVE, "Death beep file to use", KillBeepChange_Callback);
+ConVar cl_hitbeepwav("cl_hitbeepsound", "hitbeep1", FCVAR_ARCHIVE, "Sound file to use upon damaging an enemy", HitBeepChange_Callback);
+char g_szHitBeepFile[MAX_PATH];
 
 ConVar hud_grenadetimers("hud_grenadetimers", "1", FCVAR_ARCHIVE, "Turns visual grenade timers on or off");
 // For decrementing infection effect particles -squeek
@@ -3000,6 +3003,67 @@ void KillBeepChange_Callback(IConVar* var, const char* pOldValue, float flOldVal
 	}
 
 	Q_snprintf(g_szKillBeepFile, MAX_PATH - 1, "player/deathbeep/%s", pFilename);
+
+	(*pFilesystem)->FindClose(findHandle);
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: When the player selects a timer by changing this cvar, validate
+//			and find the timer and ensure everything is okay.
+//			HANDILY this is also called when the game first loads up
+//-----------------------------------------------------------------------------
+void HitBeepChange_Callback(IConVar *var, const char *pOldValue, float flOldValue)
+{
+	ConVarRef cl_hitbeepwav(var->GetName());
+	const char *pszHitString = cl_hitbeepwav.GetString();
+	int			nHitStringChars = strlen(pszHitString);
+
+	// No need to do any checking if it's default because it should always
+	// be there
+	if ( !Q_strcmp(pszHitString, "hitbeep1") )
+	{
+		Q_strcpy(g_szHitBeepFile, "player/hit/hitbeep1.wav");
+		return;
+	}
+
+	if (nHitStringChars > 28)
+	{
+		Msg("Hitsound filename too large, must be 14 characters or less!\n");
+		var->SetValue("hitbeep1");
+		return;
+	}
+
+	for (int i = 0; i < nHitStringChars; i++)
+	{
+		// Not valid alphanumeric (better way to check anyone?)
+		if (!((pszHitString[i] >= '0' && pszHitString[i] <= '9') ||
+			(pszHitString[i] >= 'A' && pszHitString[i] <= 'Z') ||
+			(pszHitString[i] >= 'a' && pszHitString[i] <= 'z')))
+		{
+			Msg("Hitsound filename must only contain alphanumeric characters (0-9a-Z). Remember that file extension is not needed!\n");
+			var->SetValue("hitbeep1");
+			return;
+		}
+	}
+
+	// We've got this far so should be safe now
+	char buf[MAX_PATH];
+	Q_snprintf(buf, MAX_PATH - 1, "sound/player/hit/%s.*", cl_hitbeepwav.GetString());
+
+	// Find the file (extension will be found)
+	FileFindHandle_t findHandle;
+	const char* pFilename = (*pFilesystem)->FindFirstEx(buf, "MOD", &findHandle);
+
+	(*pFilesystem)->FindClose(findHandle);
+
+	// Timer not found so return to default
+	if (!pFilename)
+	{
+		Msg("Hitsound not found. Resetting to default. Use filename without extension.\n");
+		var->SetValue("hitbeep1");
+	}
+
+	Q_snprintf(g_szHitBeepFile, MAX_PATH - 1, "player/hit/%s", pFilename);
 
 	(*pFilesystem)->FindClose(findHandle);
 }

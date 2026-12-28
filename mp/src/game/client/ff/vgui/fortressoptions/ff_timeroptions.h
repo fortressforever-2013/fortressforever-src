@@ -51,6 +51,9 @@ private:
 
 	ComboBox	*m_pBeeps;
 	Button		*m_pPlayButton2;
+
+	ComboBox	*m_pHits;
+	Button		*m_pPlayButton3;
 };
 
 #endif
